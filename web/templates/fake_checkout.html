@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}{% include "_pub.html" %}
+<div class="auth card"><span class="pill">{{ _("Mode simulation : aucun argent n'est prélevé") }}</span>
+  <h1 style="margin-top:10px">{{ _(provider.label) }}</h1>
+  <p>{{ settings.brand_name }} {{ _(plan.name) }} · {{ _("mensuel") if p.period == 'month' else _("annuel") }}{% if p.seats > 1 %} · {{ p.seats }} {{ _("utilisateurs") }}{% endif %}</p>
+  <div class="stat">{{ '{:,.0f}'.format(p.amount).replace(',', ' ') if p.amount >= 100 else p.amount }} {{ p.currency }}</div>
+  <form method="post" action="/paiement/simulation"><input type="hidden" name="ref" value="{{ p.reference }}">
+    <button class="btn primary" style="width:100%;justify-content:center;margin-top:14px">{{ _("Confirmer le paiement simulé") }}</button></form>
+  <a class="btn ghost" href="/tarifs" style="margin-top:8px">{{ _("Annuler") }}</a></div>{% endblock %}

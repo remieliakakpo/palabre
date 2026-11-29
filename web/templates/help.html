@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Centre d'aide") }} · {{ settings.brand_name }}{% endblock %}
+{% block body %}
+{% include "_pub.html" %}
+<section class="section" style="max-width:900px;margin:0 auto">
+  <h1>{{ _("Centre d'aide") }}</h1><input type="search" placeholder="{{ _('Trouver une réponse') }}" data-hp-search>
+  {% import "_faq.html" as faqmod %}<div class="faq">{% for q, a in faqmod.faq %}<details><summary>{{ _(q) }}</summary><p>{{ _(a) }}</p></details>{% endfor %}</div>
+  <h2 id="confidentialite" style="margin-top:24px">{{ _("Confidentialité") }}</h2>
+  <p>{{ _("Les fichiers audio sont supprimés après la transcription. Les transcriptions vous appartiennent, ne sont pas utilisées pour entraîner des modèles d'IA, et peuvent être supprimées à tout moment. Respectez la loi de votre pays sur l'enregistrement des conversations : prévenez toujours les participants.") }}</p>
+</section>
+{% include "_foot.html" %}
+{% endblock %}

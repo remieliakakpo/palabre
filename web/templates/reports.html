@@ -1,0 +1,26 @@
+{% extends "app.html" %}
+{% set title = "Rapports" %}
+{% block topbar %}<div class="crumbs">{{ _("Rapports") }} ›</div><h1>{{ _("Mes réunions") }}</h1>{% endblock %}
+{% block content %}
+<div class="grid" style="margin-bottom:14px">
+  <div class="card"><small class="muted">{{ _("Réunions") }}</small><div class="stat">{{ rows|length }}</div></div>
+  <div class="card"><small class="muted">{{ _("Temps total") }}</small><div class="stat">{{ (total/3600)|round(1) }} h</div></div>
+  <div class="card"><small class="muted">{{ _("Durée moyenne") }}</small><div class="stat">{{ ((total/(rows|length))/60)|round|int if rows else 0 }} min</div></div>
+  <div class="card"><small class="muted">{{ _("Par plateforme") }}</small><div style="font-size:.88rem">{% for p in plat %}{{ _(PLATFORMS.get(p.platform, p.platform)) }} : <b>{{ p.n }}</b><br>{% endfor %}</div></div>
+</div>
+<form class="toolbar" method="get">
+  <div class="search"><input type="search" name="q" value="{{ q }}" placeholder="{{ _('Rechercher un titre…') }}"></div>
+  <select name="nb" style="width:auto" onchange="this.form.submit()"><option value="">{{ _("Nombre d'intervenants") }}</option>{% for k, v in counts|dictsort %}<option value="{{ k }}" {{ 'selected' if nb == k|string }}>{{ k }} ({{ v }})</option>{% endfor %}</select>
+  <select name="intervenant" style="width:auto" onchange="this.form.submit()"><option value="">{{ _("Intervenants") }}</option>{% for s in speakers %}<option {{ 'selected' if intervenant == s.name }}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="plateforme" style="width:auto" onchange="this.form.submit()"><option value="">{{ _("Plateforme") }}</option>{% for p in plat %}<option value="{{ p.platform }}" {{ 'selected' if plateforme == p.platform }}>{{ _(PLATFORMS.get(p.platform, p.platform)) }} ({{ p.n }})</option>{% endfor %}</select>
+  <input type="hidden" name="tri" value="{{ tri }}">
+  <a class="btn" href="/rapports.csv?q={{ q|urlencode }}&nb={{ nb }}&intervenant={{ intervenant|urlencode }}&plateforme={{ plateforme }}&tri={{ tri }}">⇩ {{ _("Enregistrer au format CSV") }}</a>
+</form>
+{% set base = '?q=' ~ (q|urlencode) ~ '&nb=' ~ nb ~ '&intervenant=' ~ (intervenant|urlencode) ~ '&plateforme=' ~ plateforme %}
+<div class="scroll-x"><table class="table"><thead><tr>
+  <th><a href="{{ base }}&tri={{ 'date_asc' if tri == 'date' else 'date' }}">{{ _("Début") }} ⇅</a></th><th><a href="{{ base }}&tri=titre">{{ _("Titre") }} ⇅</a></th>
+  <th><a href="{{ base }}&tri=duree">{{ _("Durée") }} ⇅</a></th><th>{{ _("Nb d'intervenants") }}</th><th>{{ _("Intervenants") }}</th><th>{{ _("Plateforme") }}</th><th>{{ _("Lien") }}</th></tr></thead><tbody>
+{% for r in rows %}<tr><td style="white-space:nowrap">{{ r.started_at|date }}</td><td>{{ r.title }}</td><td>{{ r.duration_s|minutes }}</td><td>{{ r.speakers|length }}</td>
+  <td>{{ r.speakers|join(', ') }}</td><td>{{ _(PLATFORMS.get(r.platform, r.platform)) }}</td><td><a href="/reunions/{{ r.id }}">{{ _("Afficher") }}</a></td></tr>
+{% else %}<tr><td colspan="7" class="muted">{{ _("Aucune réunion.") }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

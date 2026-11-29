@@ -1,0 +1,267 @@
+{% extends "app.html" if user else "base.html" %}
+{% set rep = m.report %}
+{% set owner_mode = role == 'owner' %}
+{% set can_edit = role in ('owner', 'editor') %}
+{% block title %}{{ m.title }} · {{ settings.brand_name }}{% endblock %}
+
+{% macro marks_legend() %}{% endmacro %}
+
+{% block topbar %}
+  <div class="crumbs"><a href="/reunions">{{ _("Mes réunions") }}</a> ›</div>
+  <h1 data-title>{{ m.title }}</h1>
+  {% if m.status == 'live' %}<span class="pill live">{{ _("En direct") }}</span>{% elif m.status == 'processing' %}<span class="pill wait" data-processing>{{ _("Traitement en cours…") }}</span>{% elif m.status == 'error' %}<span class="pill" style="color:var(--danger)">{{ _("Erreur") }} : {{ m.error }}</span>{% endif %}
+  <div class="mactions">
+    {% if user %}
+    <div class="menu" data-menu><button class="btn ghost" data-toggle>＃ <span class="lbl-txt">{{ _("Ajouter à l'espace") }}</span></button>
+      <div class="pop"><div class="lbl">{{ _("Espaces") }}</div>
+        {% for s in spaces %}<label class="check" style="padding:6px 10px;margin:0"><input type="checkbox" data-space="{{ s.id }}" {{ 'checked' if s.id in in_spaces }}> {{ s.icon }} {{ s.name }}</label>{% endfor %}
+        <a href="/espaces">＋ {{ _("Créer un espace") }}</a></div></div>
+    {% endif %}
+    <div class="menu" data-menu><button class="btn ghost" data-toggle>⇩ <span class="lbl-txt">{{ _("Exporter") }}</span></button>
+      <div class="pop">{% set tk = ('&token=' ~ m.share_token) if public else '' %}
+        <a href="/reunions/{{ m.id }}/export?format=doc{{ tk }}">📄 Word (.doc)</a>
+        <button onclick="window.print()">🖨 PDF ({{ _("imprimer") }})</button>
+        <a href="/reunions/{{ m.id }}/export?format=md{{ tk }}">Ⓜ Markdown</a>
+        <a href="/reunions/{{ m.id }}/export?format=txt{{ tk }}">🗒 {{ _("Texte") }}</a>
+        <a href="/reunions/{{ m.id }}/export?format=srt{{ tk }}">⏱ {{ _("Sous-titres") }} (.srt)</a>
+        <a href="/reunions/{{ m.id }}/export?format=json{{ tk }}">{ } JSON</a></div></div>
+    {% if user %}
+    <button class="btn ghost" data-open="dlg-mail">✉ <span class="lbl-txt">{{ _("Courriel") }}</span></button>
+    <button class="btn ghost" data-copy="{{ settings.base_url }}/reunions/{{ m.id }}">🔗 <span class="lbl-txt">{{ _("Copier le lien") }}</span></button>
+    {% endif %}
+    {% if owner_mode %}
+    <div class="menu" data-menu><button class="btn primary" data-toggle>⇪ {{ _("Partager") }}</button>
+      <div class="pop">
+        <button data-open="dlg-share">👥 {{ _("Inviter des personnes") }}</button>
+        <button data-copy="{{ settings.base_url }}/reunions/{{ m.id }}">🔗 {{ _("Copier le lien") }}</button>
+        <button data-wa-send>💬 {{ _("M'envoyer le rapport sur WhatsApp") }}</button>
+        <div class="lbl">{{ _("Envoyer la transcription vers") }}</div>
+        <a href="/flux?modeles=1&integration=Google Drive">Google Drive</a><a href="/flux?modeles=1&integration=Microsoft OneDrive">OneDrive</a>
+        <a href="/flux?modeles=1&integration=Dropbox">Dropbox</a><a href="/flux?modeles=1&integration=Notion">Notion</a>
+        <a href="/flux?modeles=1&integration=Slack">Slack</a><a href="/flux?modeles=1">{{ _("Voir toutes les intégrations") }}</a></div></div>
+    <button class="icon-btn" title="{{ _('Renommer') }}" data-open="dlg-rename">✎</button>
+    <button class="icon-btn" title="{{ _('Archiver') if not m.archived else _('Désarchiver') }}" data-archive="{{ 0 if m.archived else 1 }}">⌧</button>
+    <button class="icon-btn" title="{{ _('Supprimer') }}" data-delete-meeting>🗑</button>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block body %}{% if public %}
+<header class="pub-head"><a class="logo" href="/"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
+  <nav><a class="btn primary" href="/inscription">{{ _("Créer un compte gratuit") }}</a></nav></header>
+<div class="topbar">{{ self.topbar() }}</div><div class="content">{{ self.content() }}</div>
+{% else %}{{ super() }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="mgrid" data-meeting="{{ m.id }}" data-status="{{ m.status }}" data-role="{{ role }}">
+<div style="min-width:0">
+  <nav class="tabs" data-tabs>
+    <button data-tab="rapport" class="{{ 'on' if tab in ('rapport','ia') and public }}{{ 'on' if tab == 'rapport' and not public }}">📝 {{ _("Rapport") }}</button>
+    {% if user %}<button data-tab="ia" class="{{ 'on' if tab == 'ia' }}">✦ {{ _("Chats IA") }} <span class="pill">{{ outputs|length }}</span></button>{% endif %}
+    <button data-tab="transcription" class="{{ 'on' if tab == 'transcription' }}">☰ {{ _("Transcription") }}</button>
+    {% if user %}
+    <button data-tab="flux" class="{{ 'on' if tab == 'flux' }}">⇢ {{ _("Flux de travail") }}</button>
+    <button data-tab="notes" class="{{ 'on' if tab == 'notes' }}">🗒 {{ _("Notes et commentaires") }}</button>
+    <button data-tab="liees" class="{{ 'on' if tab == 'liees' }}">⇄ {{ _("Réunions liées") }} <span class="pill">{{ related|length }}</span></button>
+    {% endif %}
+  </nav>
+
+  {# ------------------------------------------------ RAPPORT #}
+  <section data-pane="rapport" {{ 'hidden' if not (tab == 'rapport' or (public and tab != 'transcription')) }}>
+    {% if rep %}
+      {% if m.audio_path %}
+      <div class="player"><b>🔊 {{ _("Écouter le rapport") }}</b><audio controls preload="none" src="/reunions/{{ m.id }}/audio{{ '?token=' ~ m.share_token if public }}" data-audio></audio>
+        {% if owner_mode %}<select data-voice style="width:auto;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">
+          <option value="female" {{ 'selected' if user.voice == 'female' }}>{{ _("Voix de femme") }}</option><option value="male" {{ 'selected' if user.voice == 'male' }}>{{ _("Voix d'homme") }}</option></select>{% endif %}
+      </div>{% endif %}
+      <div class="card report" style="margin-top:12px">
+        <h3>📌 {{ _("À retenir") }}</h3><ul>{% for p in rep.key_points %}<li>{{ p }}</li>{% endfor %}</ul>
+        <h3>✅ {{ _("Décisions") }}</h3><ul>{% for d in rep.decisions %}<li>{{ d }}</li>{% else %}<li class="muted">{{ _("Aucune décision claire.") }}</li>{% endfor %}</ul>
+        {% if rep.open_questions %}<h3>❓ {{ _("Points en suspens") }}</h3><ul>{% for q in rep.open_questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">☑ {{ _("Actions à suivre") }}</h3>
+          {% if can_edit %}<button class="btn sm" data-add-action>＋ {{ _("Ajouter") }}</button>{% endif %}</div>
+        <table class="actions-table" data-actions><thead><tr><th></th><th>{{ _("Qui") }}</th><th>{{ _("Quoi") }}</th><th>{{ _("Pour quand") }}</th><th></th></tr></thead><tbody>
+        {% for a in actions %}<tr data-action="{{ a.id }}" class="{{ 'done' if a.done }}">
+          <td><input type="checkbox" {{ 'checked' if a.done }} {{ 'disabled' if not can_edit }} data-done></td>
+          <td {{ 'contenteditable' if can_edit }} data-f="owner">{{ a.owner }}</td><td {{ 'contenteditable' if can_edit }} data-f="task">{{ a.task }}</td>
+          <td {{ 'contenteditable' if can_edit }} data-f="due">{{ a.due }}</td>
+          <td>{% if can_edit %}<button class="icon-btn" data-del-action>✕</button>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="5" class="muted">{{ _("Aucune action relevée.") }}</td></tr>{% endfor %}
+        </tbody></table>
+      </div>
+      {% if owner_mode %}<p class="muted" style="font-size:.85rem">{{ _("Le rapport ne vous convient pas ?") }} <button class="btn sm ghost" data-regenerate>↻ {{ _("Le refaire (1 crédit)") }}</button></p>{% endif %}
+    {% elif m.status in ('live', 'processing') %}
+      <div class="empty"><div class="big">⏳</div><h2>{{ _("Le rapport se prépare") }}</h2>
+        <p>{{ _("Il arrive en général 1 à 3 minutes après la fin de la réunion. Cette page se met à jour toute seule.") }}</p></div>
+    {% else %}
+      <div class="empty"><h2>{{ _("Pas de rapport") }}</h2><p>{{ m.error or '' }}</p></div>
+    {% endif %}
+  </section>
+
+  {% if user %}
+  {# ------------------------------------------------ CHATS IA #}
+  <section data-pane="ia" {{ 'hidden' if tab != 'ia' }}>
+    <div class="split">
+      <div class="history">
+        <button class="btn" data-new-chat style="justify-content:center">＋ {{ _("Nouveau chat") }}</button>
+        <div data-history>{% for o in outputs %}<button data-show-output="{{ o.id }}">✦ <b>{{ _(o.prompt) }}</b><br><small>{{ o.created_at|date('%d/%m %H:%M') }}</small></button>{% endfor %}</div>
+      </div>
+      <div>
+        <div data-composer>
+          <div class="ai-hero"><h2>✦ {{ _("Que voulez-vous créer aujourd'hui ?") }}</h2></div>
+          <div class="quick">{% for key, label, _p in quick %}<button data-quick="{{ key }}">✦ {{ _(label) }}</button>{% endfor %}</div>
+          <div class="row" style="margin-bottom:10px">
+            <button class="btn sm" data-open="dlg-prompt-helper">✎ {{ _("Aidez-moi à créer une invite") }} <span class="pill tag">{{ _("Nouveau") }}</span></button>
+            {% if prompts %}<div class="menu" data-menu><button class="btn sm" data-toggle>{{ _("Mes invites IA") }} ▾</button>
+              <div class="pop">{% set g = namespace(v='') %}{% for p in prompts %}{% if p.group_name != g.v %}{% set g.v = p.group_name %}<div class="lbl">{{ p.group_name }}</div>{% endif %}
+                <button data-prompt-id="{{ p.id }}">{{ p.title }}</button>{% endfor %}<a href="/invites">{{ _("Gérer mes invites") }} →</a></div></div>{% endif %}
+          </div>
+          <form class="ask" data-ask><textarea name="question" placeholder="{{ _('Posez une question sur cette réunion…') }}" required></textarea>
+            <button class="btn primary">✦ {{ _("Demander") }}</button></form>
+          <div class="row muted" style="font-size:.85rem;margin-top:6px">
+            <label class="check" style="margin:0"><input type="checkbox" data-include-related> {{ _("Inclure les réunions liées") }}</label>
+            <span>·</span><label style="margin:0">{{ _("Langue de la réponse") }}</label>
+            <select data-ai-lang style="width:auto;padding:.2em .5em"><option value="{{ user.language }}">{{ 'Français' if user.language == 'fr' else 'English' }}</option>
+              <option value="fr">Français</option><option value="en">English</option><option value="sw">Kiswahili (bêta)</option><option value="wo">Wolof (bêta)</option></select>
+          </div>
+        </div>
+        <div data-outputs style="margin-top:14px">{% for o in outputs %}
+          <div class="card ai-out" data-output="{{ o.id }}" {{ 'hidden' if not loop.first }}><div class="head"><b>✦ {{ _(o.prompt) }}</b>
+            <div class="row"><button class="icon-btn" data-copy-el="{{ o.id }}" title="{{ _('Copier') }}">⧉</button>
+              <button class="icon-btn" data-mail-output="{{ o.id }}" title="{{ _('Envoyer par courriel') }}">✉</button>
+              <button class="icon-btn" data-del-output="{{ o.id }}" title="{{ _('Supprimer') }}">🗑</button></div></div>
+            <div class="prose" data-raw="{{ o.content }}">{{ o.content|md|safe }}</div></div>{% endfor %}</div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ------------------------------------------------ TRANSCRIPTION #}
+  <section data-pane="transcription" {{ 'hidden' if tab != 'transcription' }}>
+    <div class="toolbar"><div class="search"><input type="search" data-tsearch placeholder="{{ _('Rechercher dans la transcription') }}"></div>
+      <span class="muted" data-tcount></span>
+      <div class="menu" data-menu><button class="btn sm" data-toggle>⚑ {{ _("Filtrer les marques") }}</button><div class="pop">
+        <button data-filter-mark="">{{ _("Tout afficher") }}</button><button data-filter-mark="bookmark">🔖 {{ _("Signets") }}</button>
+        <button data-filter-mark="action">✅ {{ _("Actions") }}</button><button data-filter-mark="question">❓ {{ _("Questions") }}</button>
+        <button data-filter-mark="decision">⚖️ {{ _("Décisions") }}</button><button data-filter-mark="idea">💡 {{ _("Idées") }}</button>
+        <button data-filter-mark="important">⭐ {{ _("Important") }}</button></div></div>
+    </div>
+    <div class="transcript" data-transcript>
+      {% for s in segments %}
+      <div class="line {{ 'm-' ~ s.mark if s.mark }}" data-seg="{{ s.id }}" data-mark="{{ s.mark or '' }}">
+        <div class="t">{{ s.start_s|ts }}</div>
+        <div><div class="who"><span class="avatar sm">{{ s.speaker|initials }}</span><span {{ 'data-speaker' if can_edit }}>{{ s.speaker }}</span></div>
+          <div class="txt">{{ s.text }}</div>{% if s.comment %}<div class="cmt">💬 {{ s.comment }}</div>{% endif %}</div>
+        {% if can_edit %}<div class="tools">
+          <button data-mark-set="bookmark" title="{{ _('Signet') }}">🔖</button><button data-mark-set="action" title="{{ _('Action à mener') }}">✅</button>
+          <button data-mark-set="question" title="{{ _('Question') }}">❓</button><button data-mark-set="decision" title="{{ _('Décision') }}">⚖️</button>
+          <button data-mark-set="idea" title="{{ _('Idée') }}">💡</button><button data-mark-set="important" title="{{ _('Important') }}">⭐</button>
+          <button data-seg-comment title="{{ _('Commenter') }}">💬</button><button data-seg-edit title="{{ _('Corriger le texte') }}">✎</button>
+          <button data-seg-del title="{{ _('Supprimer la ligne') }}">🗑</button></div>{% endif %}
+      </div>
+      {% else %}<div class="empty" data-empty-transcript>{% if m.status == 'live' %}<div class="big">🎙️</div><h2>{{ _("En attente des premières paroles…") }}</h2>{% elif m.status == 'processing' %}<div class="big">⏳</div><h2>{{ _("Transcription en cours…") }}</h2>{% else %}{{ _("Aucune transcription.") }}{% endif %}</div>{% endfor %}
+    </div>
+    {% if user %}<form class="ask sticky-ask" data-ask data-ask-dialog><textarea name="question" placeholder="{{ _('Demandez n\'importe quoi à propos de la réunion…') }}" required></textarea>
+      <button class="btn primary">✦ {{ _("Demander à l'IA") }}</button></form>{% endif %}
+  </section>
+
+  {% if user %}
+  {# ------------------------------------------------ FLUX #}
+  <section data-pane="flux" {{ 'hidden' if tab != 'flux' }}>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="muted" style="margin:0">{{ _("Les flux actifs s'exécutent automatiquement à la fin de chaque réunion. Vous pouvez aussi les lancer ici.") }}</p>
+      <a class="btn" href="/flux?modeles=1">＋ {{ _("Nouveau flux") }}</a></div>
+    {% for w in workflows %}<div class="card row" style="justify-content:space-between"><div><b>{{ w.name }}</b> {% if not w.enabled %}<span class="pill">{{ _("En pause") }}</span>{% endif %}</div>
+      <form method="post" action="/flux/{{ w.id }}/tester"><input type="hidden" name="meeting_id" value="{{ m.id }}"><button class="btn sm">▶ {{ _("Exécuter sur cette réunion") }}</button></form></div>
+    {% else %}<div class="empty"><h2>{{ _("Automatisez la suite de vos réunions") }}</h2><p>{{ _("Envoyez le résumé par courriel, sur Slack ou WhatsApp, rangez-le dans Notion ou Google Drive…") }}</p><a class="btn primary" href="/flux?modeles=1">{{ _("Voir les modèles") }}</a></div>{% endfor %}
+    {% if runs %}<h3 style="margin-top:16px">{{ _("Historique") }}</h3><table class="table">{% for r in runs %}<tr><td>{{ r.created_at|date }}</td><td>{{ r.name }}</td><td>{{ '✅' if r.status == 'ok' else '⚠️' }} {{ r.log }}</td></tr>{% endfor %}</table>{% endif %}
+  </section>
+
+  {# ------------------------------------------------ NOTES #}
+  <section data-pane="notes" {{ 'hidden' if tab != 'notes' }}>
+    <h2>{{ _("Mes notes") }}</h2><p class="muted" style="margin-top:-.4em">{{ _("Visibles par vous seul. Enregistrées automatiquement.") }}</p>
+    <textarea data-note style="min-height:140px" placeholder="{{ _('Ajoutez des notes à votre transcription') }}">{{ note }}</textarea><small class="muted" data-note-state></small>
+    <h2 style="margin-top:18px">{{ _("Commentaires") }}</h2>
+    <div class="stack" data-comments>{% for c in comments %}<div class="card" data-comment="{{ c.id }}"><div class="row"><span class="avatar sm">{{ c.name|initials }}</span><b>{{ c.name }}</b><small>{{ c.created_at|date }}</small>
+      {% if c.user_id == user.id %}<button class="icon-btn" style="margin-left:auto" data-del-comment="{{ c.id }}">✕</button>{% endif %}</div><div class="prose">{{ c.body|md|safe }}</div></div>{% endfor %}</div>
+    <form class="ask" data-comment-form style="margin-top:10px"><textarea name="body" placeholder="{{ _('Tapez @ pour mentionner quelqu\'un') }}" required list="team-list"></textarea>
+      <button class="btn primary">{{ _("Publier") }}</button></form>
+    {% if team %}<p class="muted" style="font-size:.8rem">{{ _("Équipe") }} : {% for t in team %}@{{ t.name.split(' ')[0] }} {% endfor %}</p>{% endif %}
+  </section>
+
+  {# ------------------------------------------------ LIÉES #}
+  <section data-pane="liees" {{ 'hidden' if tab != 'liees' }}>
+    {% if related %}<div class="scroll-x"><table class="table"><thead><tr><th>{{ _("Durée") }}</th><th>{{ _("Réunion") }}</th><th>{{ _("Participants") }}</th></tr></thead><tbody>
+    {% for r in related %}<tr><td>{{ r.duration_s|minutes }}</td><td><small class="muted">{{ r.started_at|date }}</small><br><a href="/reunions/{{ r.id }}"><b>{{ r.title }}</b></a></td><td>{{ r.speakers|join(', ') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty"><h2>{{ _("Aucune réunion liée") }}</h2><p>{{ _("Les réunions avec les mêmes participants ou le même titre apparaîtront ici.") }}</p></div>{% endif %}
+  </section>
+  {% endif %}
+</div>
+
+{# ------------------------------------------------ COLONNE DE DROITE #}
+<aside class="aside">
+  <div class="card">
+    <div class="row"><span class="avatar">{{ owner.name|initials }}</span><div><b>{{ _("Enregistré par") }} {{ _("vous") if user and owner.id == user.id else owner.name }}</b>
+      <div class="muted" style="font-size:.85rem">{{ m.started_at|longdate }} · {{ m.started_at|date('%H:%M') }}<br>{{ m.duration_s|minutes }} · {{ _(PLATFORMS.get(m.platform, m.platform)) }}</div></div></div>
+    <div class="row" style="margin-top:10px" data-tags>{% for t in m.tags %}<span class="pill tag" data-tag="{{ t }}">🏷 {{ t }} {% if can_edit %}<button class="icon-btn" style="padding:0" data-del-tag>✕</button>{% endif %}</span>{% endfor %}
+      {% for t in m.auto_tags %}<span class="pill {{ 'long' if t == 'Réunion longue' else 'tag' }}">🏷 {{ _(t) }}</span>{% endfor %}</div>
+    {% if owner_mode %}<ul class="linklist" style="margin-top:8px">
+      <li><label class="check" style="margin:0;padding:6px 4px"><input type="checkbox" data-private {{ 'checked' if m.private }}> 🔒 {{ _("Réunion privée") }}</label></li>
+      <li><button data-open="dlg-share">⇪ {{ _("Partager cette réunion") }}</button></li>
+      {% if m.meeting_url %}<li><a href="{{ m.meeting_url }}" target="_blank" rel="noopener">🔗 {{ _("Lien de la réunion") }}</a></li>{% endif %}
+      <li><button data-add-tag>🏷 {{ _("Ajouter une étiquette") }}</button></li>
+      <li><button onclick="document.querySelector('.mactions [data-menu] [data-toggle]').click()">＃ {{ _("Ajouter à l'espace") }}</button></li>
+    </ul>{% endif %}
+  </div>
+  {% if user and related %}
+  <div class="card"><h3>{{ _("Réunions de la série") }}</h3>
+    <ul class="timeline">{% set series = ([m] + related)|sort(attribute='started_at', reverse=True) %}
+      {% for r in series[:6] %}<li class="{{ 'on' if r.id == m.id }}"><a href="/reunions/{{ r.id }}">{{ r.started_at|date('%d/%m') }}</a><br><small class="muted">{{ r.started_at|date('%H:%M') }} · {{ r.duration_s|minutes }}</small></li>{% endfor %}</ul>
+    {% if related|length > 5 %}<button class="btn sm ghost" data-tab-go="liees">{{ _("Tout afficher") }}</button>{% endif %}
+    <a class="btn sm ghost" href="/flux?modeles=1">⇢ {{ _("Automatiser les suites") }}</a></div>
+  {% endif %}
+  {% if participants %}
+  <div class="card"><h3>{{ _("Participants") }} <span class="pill">{{ participants|length }}</span></h3>
+    {% set colors = ['#1E4D3B', '#E8A93B', '#C1553B', '#3B6FB6', '#7A4BA8', '#2F7D4F', '#8A5A2B'] %}
+    {% set ns = namespace(acc=0, grad='') %}{% for p in participants %}{% set c = colors[loop.index0 % 7] %}{% set ns.grad = ns.grad ~ c ~ ' ' ~ ns.acc ~ '% ' ~ (ns.acc + p.pct) ~ '%' ~ (', ' if not loop.last) %}{% set ns.acc = ns.acc + p.pct %}{% endfor %}
+    <div class="donut" style="background:conic-gradient({{ ns.grad }})"><span>{{ m.duration_s|minutes }}<small>{{ _("de réunion") }}</small></span></div>
+    {% for p in participants %}<div class="speaker-row"><i style="background:{{ colors[loop.index0 % 7] }}"></i><span>{{ p.name }}</span>
+      <span class="b"><b style="width:{{ p.pct }}%;background:{{ colors[loop.index0 % 7] }}"></b></span><span>{{ p.pct }}%</span></div>{% endfor %}
+    <small class="muted">{{ _("Temps de parole estimé") }}</small>
+  </div>
+  {% endif %}
+  {% if user %}<div class="card"><ul class="linklist">
+    <li><a href="/parametres?onglet=extension">🧩 {{ _("Installer l'extension pour Chrome") }}</a></li>
+    <li><a href="/aide">❔ {{ _("En savoir plus sur les enregistrements") }}</a></li></ul></div>{% endif %}
+</aside>
+</div>
+
+{% if user %}
+<dialog id="dlg-share"><div class="dh"><h2>{{ _("Partager") }} « {{ m.title }} »</h2><button class="icon-btn" data-close>✕</button></div>
+  <div class="db"><form data-share>
+    <label>{{ _("Adresses e-mail ou membres de l'équipe") }}</label><input type="text" name="emails" list="team-list" placeholder="awa@entreprise.com, koffi@entreprise.com">
+    <datalist id="team-list">{% for t in team %}<option value="{{ t.email }}">{{ t.name }}</option>{% endfor %}</datalist>
+    <label>{{ _("Message (facultatif)") }}</label><input type="text" name="message">
+    <label>{{ _("Accès") }}</label><select name="mode"><option value="invite" {{ 'selected' if m.share_mode == 'invite' }}>🔒 {{ _("Invitation requise pour voir") }}</option>
+      <option value="link" {{ 'selected' if m.share_mode == 'link' }}>🌍 {{ _("Toute personne ayant le lien peut voir") }}</option></select>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button type="button" class="btn ghost" data-share-copy>🔗 {{ _("Copier le lien") }}</button><button class="btn primary">✉ {{ _("Envoyer") }}</button></div>
+    </form>
+    {% if shares %}<h3 style="margin-top:14px">{{ _("Déjà partagé avec") }}</h3>{% for s in shares %}<div class="row" data-share-row="{{ s.email }}"><span class="grow">{{ s.email }}</span><button class="icon-btn" data-unshare="{{ s.email }}">✕</button></div>{% endfor %}{% endif %}
+  </div></dialog>
+<dialog id="dlg-rename"><form data-rename><div class="dh"><h2>{{ _("Renommer la réunion") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="db"><label>{{ _("Titre de la réunion") }}</label><input type="text" name="title" value="{{ m.title }}" required>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-close>{{ _("Annuler") }}</button><button class="btn primary">{{ _("Renommer") }}</button></div></div></form></dialog>
+<dialog id="dlg-mail"><form data-mail><div class="dh"><h2>{{ _("Envoyer par courriel") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="db"><label>{{ _("Destinataires") }}</label><input type="text" name="to" value="moi" list="team-list">
+    <small class="muted">{{ _("« moi » = votre adresse. Séparez plusieurs adresses par des virgules.") }}</small><input type="hidden" name="output_id">
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary">✉ {{ _("Envoyer le rapport") }}</button></div></div></form></dialog>
+<dialog id="dlg-prompt-helper"><form data-prompt-helper><div class="dh"><h2>{{ _("Aidez-moi à créer une invite") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="db"><label>{{ _("Que voulez-vous obtenir de vos réunions ?") }}</label><textarea name="idea" placeholder="{{ _('Ex. : les besoins du client et le budget évoqué') }}" required></textarea>
+    <div data-helper-out hidden><label>{{ _("Invite proposée") }}</label><textarea name="prompt"></textarea></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-helper-gen>✦ {{ _("Rédiger l'invite") }}</button>
+      <button type="button" class="btn primary" data-helper-run hidden>{{ _("Utiliser maintenant") }}</button></div></div></form></dialog>
+<dialog id="dlg-answer"><div class="dh"><h2>✦ {{ _("Réponse") }}</h2><button class="icon-btn" data-close>✕</button></div><div class="db prose" data-answer></div></dialog>
+{% endif %}
+{% endblock %}

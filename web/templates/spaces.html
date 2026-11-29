@@ -1,0 +1,28 @@
+{% extends "app.html" %}
+{% set title = "Espaces" %}
+{% block topbar %}<h1>{{ _("Espaces") }}</h1><div class="mactions">
+  <div class="seg"><a class="{{ 'on' if filtre=='tous' }}" href="?filtre=tous">{{ _("Tous") }}</a><a class="{{ 'on' if filtre=='miens' }}" href="?filtre=miens">{{ _("Les miens") }}</a><a class="{{ 'on' if filtre=='partages' }}" href="?filtre=partages">{{ _("Partagés avec moi") }}</a></div>
+  <button class="btn primary" data-open="dlg-space">＋ {{ _("Créer un espace") }}</button></div>{% endblock %}
+{% block content %}
+{% if items %}<div class="grid">{% for s in items %}<a class="card tile" href="/espaces/{{ s.id }}" style="text-decoration:none;color:inherit">
+  <div style="font-size:1.8rem">{{ s.icon }}</div><b>{{ s.name }}</b>
+  <div class="muted" style="font-size:.85rem">{{ s.count }} {{ _("réunion(s)") }} · {{ (s.members|length) + 1 }} {{ _("membre(s)") }}{% if s.visibility == 'team' %} · {{ _("toute l'équipe") }}{% endif %}</div>
+  {% if s.auto_rule %}<div class="pill tag">⚡ {{ _("Rangement auto") }} : {{ s.auto_rule }}</div>{% endif %}</a>{% endfor %}</div>
+{% else %}
+<div class="empty"><div class="big">#</div>
+  {% if filtre == 'partages' %}<h2>{{ _("Découvrez les connaissances partagées") }}</h2><p>{{ _("Les espaces auxquels vous êtes invité apparaîtront ici.") }}</p>
+  {% else %}<h2>{{ _("Regroupez les réunions associées") }}</h2><p>{{ _("Rangez automatiquement vos réunions par client, projet ou équipe, pour les retrouver, les partager et suivre les tendances.") }}</p>
+  <button class="btn primary" data-open="dlg-space">＋ {{ _("Créer un espace") }}</button>{% endif %}</div>
+{% endif %}
+<dialog id="dlg-space"><form method="post" action="/espaces"><div class="dh"><h2>{{ _("Créer un espace") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="db"><label>{{ _("Icône et nom") }}</label><div class="row"><input type="text" name="icon" value="📁" style="width:60px;text-align:center"><input class="grow" type="text" name="name" required placeholder="{{ _('Ex. : Marketing, Client Orange, Chantier Cocody') }}" style="width:auto"></div>
+    <label>{{ _("Ajouter des membres (facultatif)") }}</label><input type="text" name="members" list="team-emails" placeholder="awa@entreprise.com, koffi@entreprise.com">
+    <datalist id="team-emails">{% for t in team %}<option value="{{ t.email }}">{{ t.name }}</option>{% endfor %}</datalist>
+    {% if not team %}<p class="muted" style="font-size:.85rem">👥 {{ _("Vous n'avez pas encore d'équipe.") }} <a href="/parametres?onglet=equipe">{{ _("Invitez vos collègues") }}</a></p>{% endif %}
+    <p class="muted" style="font-size:.85rem">{{ _("Tous les membres peuvent voir et lire les réunions de l'espace. Autorisations supplémentaires :") }}</p>
+    <label class="check"><input type="checkbox" name="can_add" checked> {{ _("Peuvent ajouter des réunions") }}</label>
+    <label class="check"><input type="checkbox" name="can_manage"> {{ _("Peuvent gérer (étiquettes, actions, transcription)") }}</label>
+    <label>{{ _("Rangement automatique (facultatif)") }}</label><input type="text" name="auto_rule" placeholder="{{ _('Mot du titre ou nom d\'un participant, ex. : Orange') }}">
+    <label>{{ _("Qui peut voir") }}</label><select name="visibility"><option value="invited">🔒 {{ _("Seules les personnes invitées") }}</option><option value="team">👥 {{ _("Toute mon équipe") }}</option></select>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary">{{ _("Créer l'espace") }}</button></div></div></form></dialog>
+{% endblock %}

@@ -1,0 +1,21 @@
+{# Une réunion dans une liste. Variables : m, vue, q #}
+<a class="mitem" href="/reunions/{{ m.id }}">
+  <div style="min-width:0">
+    <div class="meta">
+      <span>{{ m.started_at|longdate }} · {{ m.started_at|date('%H:%M') }}</span><span>· {{ m.duration_s|minutes }}</span>
+      {% if m.speakers %}<span>· {{ m.speakers[:4]|join(', ') }}{% if m.speakers|length > 4 %} +{{ m.speakers|length - 4 }}{% endif %}</span>{% endif %}
+      <span class="pill">{{ _(PLATFORMS.get(m.platform, m.platform)) }}</span>
+      {% if m.status == 'live' %}<span class="pill live">{{ _("En direct") }}</span>{% elif m.status == 'processing' %}<span class="pill wait">{{ _("Traitement…") }}</span>{% elif m.status == 'error' %}<span class="pill" style="color:var(--danger)">{{ _("Erreur") }}</span>{% endif %}
+      {% for t in m.tags %}<span class="pill tag">🏷 {{ t }}</span>{% endfor %}
+      {% for t in m.auto_tags %}<span class="pill {{ 'long' if t == 'Réunion longue' else 'tag' }}">🏷 {{ _(t) }}</span>{% endfor %}
+      {% if m.private %}<span class="pill">🔒 {{ _("Privée") }}</span>{% endif %}
+    </div>
+    <h3>{{ m.title }}</h3>
+  </div>
+  <span class="btn sm ghost" data-quick-summary="{{ m.id }}" title="{{ _('Résumé express par l\'IA') }}">✦ {{ _("Résumer") }}</span>
+  {% if m.hit %}<div class="hit">{{ m.hit.speaker }} · {{ m.hit.start_s|ts }} — {{ m.hit.text|truncate(220) }}</div>{% endif %}
+  {% if vue == 'resumes' and m.report %}
+  <div class="sum prose"><b>{{ _("À retenir") }}</b><ul>{% for p in m.report.key_points %}<li>{{ p }}</li>{% endfor %}</ul>
+    {% if m.report.actions %}<b>{{ _("Actions") }}</b><ul>{% for a in m.report.actions %}<li><b>{{ a.owner }}</b> : {{ a.task }} · {{ a.due }}</li>{% endfor %}</ul>{% endif %}</div>
+  {% endif %}
+</a>

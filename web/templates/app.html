@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ _(title) if title else settings.brand_name }} · {{ settings.brand_name }}{% endblock %}
+{% block body %}
+{% set n = nav|default('') %}
+<div class="shell">
+  <aside class="side" id="side">
+    <a class="logo" href="/reunions"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
+    <div class="row" style="padding:0 4px 10px">
+      <div class="menu grow" data-menu>
+        <button class="btn accent" style="width:100%;justify-content:center" data-toggle>＋ {{ _("Nouvelle réunion") }}</button>
+        <div class="pop" style="left:0;right:auto">
+          <a href="/enregistrer">🎙️ {{ _("Enregistrer maintenant (sur place ou au téléphone)") }}</a>
+          <button data-open="dlg-upload">⬆️ {{ _("Importer un audio, une vidéo ou une transcription") }}</button>
+          <button data-open="dlg-bot">🤖 {{ _("Envoyer le robot dans une réunion Zoom, Meet ou Teams") }}</button>
+          <a href="/parametres?onglet=extension">🧩 {{ _("Transcrire en direct avec l'extension") }}</a>
+          <a href="/parametres?onglet=profil#whatsapp">💬 {{ _("Envoyer une note vocale sur WhatsApp") }}</a>
+        </div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="/recherche" class="{{ 'on' if n=='recherche' }}"><span class="ico">⌕</span>{{ _("Recherche") }}</a>
+      <a href="/reunions" class="{{ 'on' if n=='reunions' }}"><span class="ico">▤</span>{{ _("Mes réunions") }}</a>
+      <a href="/actions" class="{{ 'on' if n=='actions' }}"><span class="ico">☑</span>{{ _("Actions à suivre") }}</a>
+      <a href="/partages" class="{{ 'on' if n=='partages' }}"><span class="ico">⇄</span>{{ _("Partagé avec moi") }}</a>
+      <a href="/espaces?filtre=partages" class="sub">{{ _("Voir les espaces partagés") }}</a>
+      <a href="/espaces" class="{{ 'on' if n=='espaces' }}"><span class="ico">#</span>{{ _("Espaces") }}</a>
+      <a href="/chat" class="{{ 'on' if n=='chat' }}"><span class="ico">✦</span>{{ _("Chat IA") }}</a>
+      <a href="/invites" class="{{ 'on' if n=='invites' }}"><span class="ico">✎</span>{{ _("Invites IA") }}</a>
+      <a href="/flux" class="{{ 'on' if n=='flux' }}"><span class="ico">⇢</span>{{ _("Flux de travail") }}</a>
+      <a href="/rapports" class="{{ 'on' if n=='rapports' }}"><span class="ico">▥</span>{{ _("Rapports") }}</a>
+      <a href="/outils" class="{{ 'on' if n=='outils' }}"><span class="ico">⚒</span>{{ _("Outils IA") }}</a>
+      <a href="/archive" class="{{ 'on' if n=='archive' }}"><span class="ico">⌧</span>{{ _("Archive") }}</a>
+      <hr>
+      <a href="/parrainage" class="{{ 'on' if n=='parrainage' }}"><span class="ico">🎁</span>{{ _("Réunions gratuites") }}</a>
+      <a href="/parametres" class="{{ 'on' if n=='parametres' }}"><span class="ico">⚙</span>{{ _("Paramètres") }}</a>
+    </nav>
+    <div class="usage-card">
+      <div class="row" style="justify-content:space-between"><b>{{ _("Utilisation du forfait") }}</b>
+        <span class="pill" style="background:transparent;color:inherit">{{ limits.plan|upper }}</span></div>
+      {% if limits.meetings %}
+        <div>{{ _("{u} sur {l} réunions ce mois-ci", u=usage.meetings, l=limits.meetings) }}</div>
+        <div class="bar"><i style="width:{{ [100, (100*usage.meetings/limits.meetings)|round]|min }}%"></i></div>
+      {% else %}<div>{{ _("Réunions illimitées") }} · {{ usage.meetings }}</div><div class="bar"><i style="width:100%"></i></div>{% endif %}
+      {% if limits.credits %}
+        <div>{{ _("{u} sur {l} crédits IA utilisés", u=usage.credits, l=limits.credits) }}</div>
+        <div class="bar"><i style="width:{{ [100, (100*usage.credits/limits.credits)|round]|min }}%"></i></div>
+      {% else %}<div>{{ _("Crédits IA illimités") }}</div>{% endif %}
+      {% if limits.plan in ('free', 'pro') %}<a class="btn accent sm" style="width:100%;justify-content:center;margin-top:4px" href="/tarifs">⚡ {{ _("Passer au forfait supérieur") }}</a>{% endif %}
+    </div>
+    <a class="me" href="/parametres"><span class="avatar">{{ user.name|initials }}</span>
+      <span style="min-width:0"><b style="display:block">{{ user.name }}</b><small style="color:inherit;opacity:.75;overflow:hidden;text-overflow:ellipsis;display:block">{{ user.email }}</small></span></a>
+  </aside>
+  <div class="main">
+    {% if not user.phone %}
+    <div class="banner"><span>💬 {{ _("Reliez votre numéro WhatsApp pour envoyer des notes vocales et recevoir vos rapports lus à voix haute.") }}</span>
+      <a class="btn sm" href="/parametres?onglet=profil#whatsapp">{{ _("Relier") }}</a></div>
+    {% endif %}
+    {% if flash %}<div class="flash {{ flash.kind }}">{{ _(flash.message) }}</div>{% endif %}
+    <div class="topbar">
+      <button class="icon-btn burger" data-burger aria-label="Menu">☰</button>
+      {% block topbar %}<h1>{{ _(title) }}</h1>{% endblock %}
+    </div>
+    <div class="content">{% block content %}{% endblock %}</div>
+  </div>
+</div>
+
+<dialog id="dlg-upload"><form method="post" action="/reunions/importer" enctype="multipart/form-data" data-upload>
+  <div class="dh"><h2>{{ _("Importer un enregistrement") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="db">
+    <p class="muted">{{ _("Audio, vidéo (mp3, m4a, ogg, wav, mp4, webm…) ou transcription déjà écrite (.txt, .vtt, .srt).") }}</p>
+    <input type="file" name="file" required accept="audio/*,video/*,.txt,.vtt,.srt,.m4a,.opus">
+    <label>{{ _("Titre (facultatif)") }}</label><input type="text" name="title" placeholder="{{ _('Trouvé automatiquement si vide') }}">
+    <div class="row"><div class="grow"><label>{{ _("Langue parlée") }}</label><select name="language">
+      <option value="auto">{{ _("Détection automatique") }}</option><option value="fr">Français</option><option value="en">English</option></select></div>
+      <div class="grow"><label>{{ _("Provenance") }}</label><select name="platform">
+      <option value="upload">{{ _("Fichier") }}</option><option value="inperson">{{ _("En présentiel") }}</option><option value="meet">Google Meet</option>
+      <option value="zoom">Zoom</option><option value="teams">Teams</option><option value="whatsapp">WhatsApp</option></select></div></div>
+    <p class="muted" style="font-size:.85rem">{{ _("Prévenez toujours les participants avant d'enregistrer. L'audio est supprimé après la transcription.") }}</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary">{{ _("Importer") }}</button></div>
+  </div></form></dialog>
+
+<dialog id="dlg-bot"><form data-bot>
+  <div class="dh"><h2>{{ _("Envoyer le robot de prise de notes") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="db">
+    <p class="muted">{{ _("Le robot rejoint la réunion comme un participant, transcrit avec le nom de chacun, et vous prévient quand le rapport est prêt.") }}</p>
+    <label>{{ _("Lien de la réunion") }}</label><input type="url" name="meeting_url" required placeholder="https://meet.google.com/abc-defg-hij">
+    <label>{{ _("Titre (facultatif)") }}</label><input type="text" name="title">
+    <p class="err muted" style="color:var(--danger)"></p>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary">{{ _("Envoyer le robot") }}</button></div>
+  </div></form></dialog>
+
+{% include "_help.html" %}
+{% if nps_due %}{% include "_nps.html" %}{% endif %}
+{% endblock %}

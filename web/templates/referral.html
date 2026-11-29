@@ -1,0 +1,20 @@
+{% extends "app.html" %}
+{% set title = "Réunions gratuites" %}
+{% block content %}
+<div class="card" style="text-align:center;max-width:720px;margin:0 auto">
+  <img src="/static/logo.svg" alt="" style="width:72px">
+  <h2>{{ _("Vous aimez {b} ? Invitez vos collègues !", b=settings.brand_name) }}</h2>
+  <p class="muted">{{ _("Chaque invitation acceptée ajoute 5 réunions et 1 crédit IA à votre forfait gratuit, chaque mois.") }}</p>
+  <div class="row" style="justify-content:center;gap:18px;margin-top:14px">
+    <form method="post" action="/parrainage" class="row"><input type="email" name="email" placeholder="{{ _('Ajouter une adresse e-mail') }}" required style="width:240px"><button class="btn primary">{{ _("Inviter") }}</button></form>
+    <span class="muted">{{ _("ou") }}</span>
+    <button class="btn accent" data-copy="{{ link }}">🔗 {{ _("Copier votre lien unique") }}</button>
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text={{ (_('Essaie {b} pour transcrire et résumer tes réunions : ', b=settings.brand_name) ~ link)|urlencode }}">💬 {{ _("Partager sur WhatsApp") }}</a>
+  </div>
+  <p class="muted" style="font-size:.85rem;margin-top:10px">{{ _("Bonus obtenus") }} : +{{ user.bonus_meetings }} {{ _("réunions") }} · +{{ user.bonus_credits }} {{ _("crédits IA") }}</p>
+</div>
+{% set acc = items|selectattr('status', 'equalto', 'accepted')|list %}{% set pend = items|selectattr('status', 'equalto', 'pending')|list %}
+<div class="card" style="max-width:720px;margin:14px auto 0"><nav class="tabs" data-tabs><button data-tab="acc" class="on">{{ _("Invitations acceptées") }} ({{ acc|length }})</button><button data-tab="pend">{{ _("Invitations en attente") }} ({{ pend|length }})</button></nav>
+  <section data-pane="acc">{% for r in acc %}<div>✅ {{ r.email }} <small class="muted">{{ r.created_at|date('%d/%m/%Y') }}</small></div>{% else %}<p class="muted">{{ _("Pas encore d'invitation acceptée.") }}</p>{% endfor %}</section>
+  <section data-pane="pend" hidden>{% for r in pend %}<div>⏳ {{ r.email }} <small class="muted">{{ r.created_at|date('%d/%m/%Y') }}</small></div>{% else %}<p class="muted">{{ _("Vous n'avez encore invité personne. Invitez quelqu'un pour obtenir des réunions gratuites dès qu'il accepte !") }}</p>{% endfor %}</section></div>
+{% endblock %}

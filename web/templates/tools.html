@@ -1,0 +1,17 @@
+{% extends "app.html" %}
+{% set title = "Outils IA" %}
+{% block content %}
+<div class="grid">
+  <div class="card tile"><div style="font-size:1.6rem">🎧</div><b>{{ _("Audio en texte") }}</b><p class="muted">{{ _("Transcrivez une note vocale, un podcast ou un appel enregistré.") }}</p><div class="foot"><button class="btn primary sm" data-open="dlg-upload">{{ _("Importer un audio") }}</button></div></div>
+  <div class="card tile"><div style="font-size:1.6rem">🎬</div><b>{{ _("Vidéo en texte") }}</b><p class="muted">{{ _("Transcrivez une vidéo (mp4, webm, mov) avec qui parle et quand.") }}</p><div class="foot"><button class="btn primary sm" data-open="dlg-upload">{{ _("Importer une vidéo") }}</button></div></div>
+  <div class="card tile"><div style="font-size:1.6rem">🎙️</div><b>{{ _("Dictaphone intelligent") }}</b><p class="muted">{{ _("Enregistrez depuis votre téléphone, recevez un rapport lu à voix haute.") }}</p><div class="foot"><a class="btn primary sm" href="/enregistrer">{{ _("Enregistrer") }}</a></div></div>
+  <div class="card tile"><div style="font-size:1.6rem">⏱</div><b>{{ _("Sous-titres") }}</b><p class="muted">{{ _("Exportez n'importe quelle transcription en fichier .srt depuis la page de la réunion.") }}</p></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>✦ {{ _("Travailler sur un texte") }}</h2><p class="muted">{{ _("Collez des notes, un compte rendu ou une transcription venue d'ailleurs.") }}</p>
+  <form data-tool class="stack"><textarea name="text" style="min-height:160px" required></textarea>
+    <div class="row"><select name="task" style="width:auto"><option value="resume">{{ _("Résumer") }}</option><option value="actions">{{ _("Extraire les actions") }}</option>
+      <option value="traduire">{{ _("Traduire") }}</option><option value="courriel">{{ _("Transformer en courriel") }}</option></select>
+      <select name="language" style="width:auto"><option value="fr">Français</option><option value="en">English</option><option value="sw">Kiswahili (bêta)</option><option value="wo">Wolof (bêta)</option></select>
+      <button class="btn primary">✦ {{ _("Lancer (1 crédit)") }}</button></div></form>
+  <div class="prose card" data-tool-out hidden style="margin-top:12px"></div></div>
+{% endblock %}

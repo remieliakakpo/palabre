@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Tarifs") }} · {{ settings.brand_name }}{% endblock %}
+{% block body %}
+{% include "_pub.html" %}
+{% if flash %}<div class="flash {{ flash.kind }}">{{ _(flash.message) }}</div>{% endif %}
+<section class="section" style="text-align:center">
+  <h1 style="font-size:clamp(1.8rem,4vw,2.8rem)">{{ _("Conçu pour les équipes qui prennent leurs réunions au sérieux.") }}</h1>
+  <p class="muted">{{ _("Tarifs simples, en monnaie locale. Commencez gratuitement, annulez à tout moment.") }}</p>
+  <form method="get" class="row" style="justify-content:center;margin:14px 0">
+    <label style="margin:0">{{ _("Pays") }}</label><select name="pays" style="width:auto" onchange="this.form.submit()">{% for code, c in countries.items() %}<option value="{{ code }}" {{ 'selected' if code == country }}>{{ _(c[0]) }} ({{ c[1] }})</option>{% endfor %}</select>
+    <div class="seg" data-period><button type="button" data-p="month">{{ _("Mensuel") }}</button><button type="button" class="on" data-p="year">{{ _("Annuel (−25 %)") }}</button></div>
+  </form>
+  <p class="muted" style="font-size:.85rem">{{ _("Moyens de paiement") }} : {{ countries[country][3] }} · {{ _("carte bancaire") }}</p>
+  <div class="plans" style="text-align:left;margin-top:18px">
+  {% for key, p in plans.items() %}
+    <div class="plan {{ 'popular' if p.popular }}" data-badge="{{ _('Le plus populaire') }}"><h2 style="margin:0">{{ _(p.name) }}</h2><small class="muted">{{ _(p.seats) }}</small>
+      {% set pm = prices[key]['month'] %}{% set py = prices[key]['year'] %}
+      <div class="price">{% if key == 'free' %}0 <small style="font-size:.9rem">{{ pm[1] }}</small>
+        {% else %}<span data-show="month" hidden>{{ '{:,.0f}'.format(pm[0]).replace(',', ' ') if pm[0] >= 100 else pm[0] }} <small style="font-size:.9rem">{{ pm[1] }} / {{ _("mois") }}</small></span>
+        <span data-show="year">{{ '{:,.0f}'.format(py[0]/12).replace(',', ' ') if py[0] >= 1200 else (py[0]/12)|round(2) }} <small style="font-size:.9rem">{{ py[1] }} / {{ _("mois") }}</small></span>{% endif %}</div>
+      {% if key != 'free' %}<small class="muted" data-show="year">{{ _("facturé") }} {{ '{:,.0f}'.format(py[0]).replace(',', ' ') if py[0] >= 100 else py[0] }} {{ py[1] }} / {{ _("an") }}{% if key != 'pro' %} {{ _("par utilisateur") }}{% endif %}</small>{% endif %}
+      {% if key == 'free' %}<a class="btn" href="{{ '/reunions' if user else '/inscription' }}">{{ _("Commencer gratuitement") }}</a>
+      {% elif user and limits.plan == key %}<button class="btn" data-buy="{{ key }}">{{ _("Renouveler") }}</button>
+      {% else %}<button class="btn {{ 'primary' if p.popular }}" data-buy="{{ key }}">{{ _("Choisir") }} {{ _(p.name) }}</button>{% endif %}
+      <ul>{% for f in p.features %}<li>{{ _(f, m=settings.free_meetings, c=settings.free_ai_credits) if '{m}' in f or '{c}' in f else _(f) }}</li>{% endfor %}</ul>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+<section class="section alt"><h2>{{ _("Comparer toutes les fonctionnalités") }}</h2><div class="scroll-x"><table class="table">
+  <thead><tr><th></th>{% for p in plans.values() %}<th>{{ _(p.name) }}</th>{% endfor %}</tr></thead><tbody>
+  {% set rows = [
+   ("Réunions transcrites", [settings.free_meetings ~ " / mois", "illimité", "illimité", "illimité"]),
+   ("Crédits IA", [settings.free_ai_credits ~ " / mois", "50 / mois", "illimité", "illimité"]),
+   ("Rapport automatique (à retenir, décisions, actions)", [1,1,1,1]), ("Rapport lu à voix haute", [1,1,1,1]),
+   ("Bot WhatsApp", [1,1,1,1]), ("Extension Chrome : Meet, Zoom, Teams", [1,1,1,1]), ("Enregistrement au téléphone", [1,1,1,1]),
+   ("Robot qui rejoint la réunion", [0,1,1,1]), ("Chat IA sur plusieurs réunions", [1,1,1,1]), ("Partage et export (Word, PDF, SRT)", [1,1,1,1]),
+   ("Espaces d'équipe", [0,0,1,1]), ("Invites IA partagées", [0,0,1,1]), ("Flux de travail et automatisations", [0,1,1,1]),
+   ("Gestion d'équipe centralisée", [0,0,1,1]), ("Rapports d'utilisation", [1,1,1,1]), ("Authentification unique (SSO)", [0,0,0,1]),
+   ("Conservation des données sur mesure", [0,0,0,1]), ("Assistance prioritaire", [0,0,1,1]), ("Responsable de compte dédié", [0,0,0,1])] %}
+  {% for label, vals in rows %}<tr><td>{{ _(label) }}</td>{% for v in vals %}<td>{% if v is string %}{{ _(v) }}{% elif v %}✓{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div></section>
+<section class="section"><h2>{{ _("Questions fréquentes") }}</h2>{% import "_faq.html" as faqmod %}<div class="faq" style="max-width:820px">
+  {% for q, a in faqmod.faq %}<details><summary>{{ _(q) }}</summary><p>{{ _(a) }}</p></details>{% endfor %}</div></section>
+{% include "_foot.html" %}
+
+<dialog id="dlg-buy"><form method="post" action="/paiement"><div class="dh"><h2>{{ _("Paiement") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="db">{% if not user %}<p>{{ _("Créez d'abord votre compte gratuit, puis choisissez votre forfait.") }}</p><a class="btn primary" href="/inscription">{{ _("Créer mon compte") }}</a>
+  {% else %}<input type="hidden" name="plan"><input type="hidden" name="period" value="year"><input type="hidden" name="country" value="{{ country }}">
+    <p><b data-buy-label></b></p>
+    <div data-seats><label>{{ _("Nombre d'utilisateurs") }}</label><input type="number" name="seats" value="2" min="1" max="500"></div>
+    <label>{{ _("Moyen de paiement") }}</label>
+    {% for k, pv in providers.items() %}<label class="check" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0"><input type="radio" name="provider" value="{{ k }}" {{ 'checked' if loop.first }}> {{ '📱' if pv.kind == 'mobile_money' else '💳' }} {{ _(pv.label) }}</label>{% endfor %}
+    <label>{{ _("Numéro Mobile Money (facultatif)") }}</label><input type="tel" name="phone" placeholder="225 07 00 00 00 00">
+    <p class="muted" style="font-size:.85rem">{{ _("Vous serez redirigé vers la page sécurisée de l'opérateur. Le forfait s'active dès la confirmation du paiement.") }}</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary">{{ _("Payer") }}</button></div>{% endif %}</div></form></dialog>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Connexion") if mode == 'login' else _("Inscription") }} · {{ settings.brand_name }}{% endblock %}
+{% block body %}
+{% include "_pub.html" %}
+<div class="auth card">
+  {% if mode == 'login' %}
+  <h1>{{ _("Bon retour !") }}</h1>
+  <form method="post" action="/connexion"><input type="hidden" name="suite" value="{{ suite }}">
+    <label>{{ _("Adresse e-mail") }}</label><input type="email" name="email" value="{{ email or '' }}" required autofocus autocomplete="email">
+    <label>{{ _("Mot de passe") }}</label><input type="password" name="password" required autocomplete="current-password">
+    {% if error %}<p style="color:var(--danger)">{{ _(error) }}</p>{% endif %}
+    <button class="btn primary" style="width:100%;justify-content:center;margin-top:14px">{{ _("Se connecter") }}</button></form>
+  <p class="muted">{{ _("Pas encore de compte ?") }} <a href="/inscription">{{ _("Inscrivez-vous gratuitement") }}</a></p>
+  {% else %}
+  <h1>{{ _("Créer votre compte") }}</h1><p class="muted">{{ _("10 réunions et 5 crédits IA offerts chaque mois.") }}</p>
+  <form method="post" action="/inscription"><input type="hidden" name="ref" value="{{ ref }}">
+    <label>{{ _("Nom complet") }}</label><input type="text" name="name" value="{{ name or '' }}" required autocomplete="name">
+    <label>{{ _("Adresse e-mail professionnelle") }}</label><input type="email" name="email" value="{{ email or '' }}" required autocomplete="email">
+    <label>{{ _("Mot de passe (8 caractères minimum)") }}</label><input type="password" name="password" required minlength="8" autocomplete="new-password">
+    <label>{{ _("Langue") }}</label><select name="language"><option value="fr" {{ 'selected' if lang == 'fr' }}>Français</option><option value="en" {{ 'selected' if lang == 'en' }}>English</option></select>
+    {% if error %}<p style="color:var(--danger)">{{ _(error) }}</p>{% endif %}
+    <button class="btn primary" style="width:100%;justify-content:center;margin-top:14px">{{ _("Créer mon compte") }}</button></form>
+  <p class="muted">{{ _("Déjà inscrit ?") }} <a href="/connexion">{{ _("Se connecter") }}</a></p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "app.html" %}
+{% set title = "Actions à suivre" %}
+{% block content %}
+<form class="toolbar" method="get">
+  <div class="seg"><a class="{{ 'on' if filtre=='ouvertes' }}" href="?filtre=ouvertes&qui={{ qui|urlencode }}">{{ _("À faire") }}</a>
+    <a class="{{ 'on' if filtre=='faites' }}" href="?filtre=faites&qui={{ qui|urlencode }}">{{ _("Faites") }}</a>
+    <a class="{{ 'on' if filtre=='toutes' }}" href="?filtre=toutes&qui={{ qui|urlencode }}">{{ _("Toutes") }}</a></div>
+  <input type="hidden" name="filtre" value="{{ filtre }}">
+  <select name="qui" onchange="this.form.submit()" style="width:auto"><option value="">{{ _("Tout le monde") }}</option>
+    {% for o in owners %}<option {{ 'selected' if qui==o }}>{{ o }}</option>{% endfor %}</select>
+</form>
+{% if items %}<div class="scroll-x"><table class="table actions-table"><thead><tr><th></th><th>{{ _("Qui") }}</th><th>{{ _("Quoi") }}</th><th>{{ _("Pour quand") }}</th><th>{{ _("Réunion") }}</th></tr></thead><tbody>
+{% for a in items %}<tr data-action="{{ a.id }}" class="{{ 'done' if a.done }}"><td><input type="checkbox" data-done {{ 'checked' if a.done }}></td>
+  <td contenteditable data-f="owner">{{ a.owner }}</td><td contenteditable data-f="task">{{ a.task }}</td><td contenteditable data-f="due">{{ a.due }}</td>
+  <td><a href="/reunions/{{ a.meeting_id }}">{{ a.title }}</a><br><small class="muted">{{ a.started_at|date('%d/%m/%Y') }}</small></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty"><div class="big">☑</div><h2>{{ _("Rien à suivre ici") }}</h2><p>{{ _("Les actions relevées dans vos réunions (qui fait quoi, pour quand) s'affichent ici.") }}</p></div>{% endif %}
+{% endblock %}

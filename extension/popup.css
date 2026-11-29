@@ -1,0 +1,15 @@
+:root{--green:#1E4D3B;--ochre:#E8A93B;--clay:#C1553B;--cream:#F7F3EA;--ink:#1d2420}
+body{width:320px;margin:0;padding:14px 16px;font:14px/1.45 system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+header{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:16px;color:var(--green)}
+header img{width:28px;height:28px}
+label{display:block;margin:8px 0;font-weight:600;font-size:13px}
+label.check{font-weight:400;display:flex;gap:6px;align-items:flex-start}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:7px 8px;border:1px solid #cfc7b5;border-radius:8px;font:inherit;background:#fff}
+button{width:100%;margin-top:8px;padding:9px;border-radius:9px;border:1px solid #cfc7b5;background:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.danger{background:var(--clay);color:#fff;border-color:var(--clay)}
+.hint{color:#5d6660;font-size:12px}.err{color:var(--clay);font-size:12px}
+.who{margin:0;color:#5d6660}.links{text-align:center;font-size:12px}a{color:var(--green)}
+.rec{font-size:15px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--clay);animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.3}}
