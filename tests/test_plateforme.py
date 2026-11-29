@@ -256,4 +256,16 @@ def test_extension_token_auth(env):
 def test_english_interface(env):
     c = client(env)
     c.get("/lang/en")
-    assert "My meetings" in c.get("/reunions").text
+    assert "Meetings" in c.get("/reunions").text
+
+
+def test_login_returns_to_exact_page(env):
+    c = env["TestClient"](env["app"])
+    r = c.get("/parametres?onglet=extension", follow_redirects=False)
+    assert r.status_code == 303 and "suite=%2Fparametres%3Fonglet%3Dextension" in r.headers["location"]
+    client(env, email="retour@test.ci")
+    c2 = env["TestClient"](env["app"])
+    r = c2.post("/connexion", data={"email": "retour@test.ci", "password": "motdepasse1",
+                                     "suite": "/parametres?onglet=extension"}, follow_redirects=False)
+    assert r.headers["location"] == "/parametres?onglet=extension"
+    assert c2.get("/reunions", follow_redirects=False).status_code == 200  # la session tient d'une page à l'autre

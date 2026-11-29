@@ -20,7 +20,8 @@ class Settings(BotSettings):
         "BRAND_TAGLINE", "Vos réunions, transcrites, résumées et lues à voix haute."))
     base_url: str = field(default_factory=lambda: _env("BASE_URL", "http://localhost:8000").rstrip("/"))
     secret_key: str = field(default_factory=lambda: _env("SECRET_KEY", "dev-secret-a-changer"))
-    database_path: Path = field(default_factory=lambda: Path(_env("DATABASE_PATH", "./data/plateforme.sqlite3")))
+    database_path: Path = field(default_factory=lambda: Path(
+        _env("DATABASE_PATH") or str(Path(_env("DATA_DIR", "./data")) / "plateforme.sqlite3")))
     workers: int = field(default_factory=lambda: int(_env("WORKERS", "3")))
 
     # Transcription avec qui-parle-quand (diarisation)

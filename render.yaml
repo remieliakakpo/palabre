@@ -1,0 +1,43 @@
+# Mise en ligne sur Render (render.com) : New > Blueprint > choisir ce dépôt.
+# Les clés se remplissent ensuite dans Render (onglet Environment), jamais dans ce fichier.
+services:
+  - type: web
+    name: palabre
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /sante
+    autoDeploy: true
+    disk:
+      name: donnees
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: DATABASE_PATH
+        value: /data/plateforme.sqlite3
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BRAND_NAME
+        value: Palabre
+      - key: MOCK_PROVIDERS
+        value: "1"
+      - key: BASE_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: RECALL_API_KEY
+        sync: false

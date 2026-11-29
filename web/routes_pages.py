@@ -100,11 +100,13 @@ def public_meeting(request: Request, token: str):
 def meetings(request: Request, vue: str = "chronologie", q: str = "", tri: str = "recent", plateforme: str = "",
              etiquette: str = "", intervenant: str = "", du: str = "", au: str = ""):
     user = account.require_user(request)
+    if q:  # la barre de recherche de « Réunions » cherche aussi dans les transcriptions et les rapports
+        return go("/recherche?" + request.url.query)
     items = queries.list_meetings(user, q=q, sort=tri, platform=plateforme, tag=etiquette, speaker=intervenant,
                                   date_from=du, date_to=au)
     return render(request, "meetings.html", user=user, items=items, vue=vue, q=q, tri=tri, plateforme=plateforme,
                   etiquette=etiquette, intervenant=intervenant, du=du, au=au, nav="reunions",
-                  title="Mes réunions", tags=queries.all_tags(user), speakers=queries.all_speakers(user),
+                  title="Réunions", tags=queries.all_tags(user), speakers=queries.all_speakers(user),
                   live=[i for i in items if i["status"] in ("live", "processing")])
 
 
@@ -134,7 +136,7 @@ def archive(request: Request, vue: str = "chronologie", q: str = "", tri: str = 
     user = account.require_user(request)
     items = queries.list_meetings(user, q=q, archived=True, sort=tri)
     return render(request, "meetings.html", user=user, items=items, vue=vue, q=q, tri=tri, nav="archive",
-                  title="Archive des transcriptions", archive_mode=True, tags=[], speakers=[])
+                  title="Réunions archivées", archive_mode=True, tags=[], speakers=[])
 
 
 @router.get("/reunions/{meeting_id}")
@@ -152,7 +154,7 @@ def _meeting_page(request: Request, meeting: dict, role: str, tab: str, user: di
         participants=queries.participants(mid),
         actions=db.q("SELECT * FROM action_items WHERE meeting_id=? ORDER BY done, id", (mid,)),
         outputs=db.q("SELECT * FROM ai_outputs WHERE meeting_id=? ORDER BY id DESC", (mid,)),
-        quick=ai.QUICK_PROMPTS, owner=db.q1("SELECT id, name, email FROM users WHERE id=?", (meeting["user_id"],)),
+        quick=ai.QUICK_SHOWN, owner=db.q1("SELECT id, name, email FROM users WHERE id=?", (meeting["user_id"],)),
     )
     if user:
         ctx.update(
@@ -290,13 +292,13 @@ def spaces(request: Request, filtre: str = "tous"):
 
 
 @router.post("/espaces")
-def create_space(request: Request, name: str = Form(...), icon: str = Form("📁"), members: str = Form(""),
+def create_space(request: Request, name: str = Form(...), icon: str = Form(""), members: str = Form(""),
                  can_add: str = Form(""), can_manage: str = Form(""), visibility: str = Form("invited"),
                  auto_rule: str = Form("")):
     user = account.require_user(request)
     sid = db.ex("INSERT INTO spaces (owner_id, name, icon, members_can_add, members_can_manage, visibility, auto_rule,"
                 " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (user["id"], name.strip()[:80], icon[:4] or "📁", 1 if can_add else 0, 1 if can_manage else 0,
+                (user["id"], name.strip()[:80], "", 1 if can_add else 0, 1 if can_manage else 0,
                  visibility if visibility in ("invited", "team") else "invited", auto_rule.strip()[:60], db.now()))
     for email in {e.strip().lower() for e in members.replace(";", ",").split(",") if "@" in e}:
         db.ex("INSERT OR IGNORE INTO space_members VALUES (?, ?)", (sid, email))
@@ -314,7 +316,7 @@ def space_page(request: Request, space_id: int, vue: str = "chronologie", q: str
         raise HTTPException(404, "Espace introuvable")
     items = queries.list_meetings(user, q=q, scope="any", space_id=space_id)
     return render(request, "meetings.html", user=user, items=items, vue=vue, q=q, tri="recent", nav="espaces",
-                  title=f"{sp['icon']} {sp['name']}", space=sp, tags=[], speakers=[])
+                  title=sp["name"], space=sp, tags=[], speakers=[])
 
 
 @router.post("/espaces/{space_id}/supprimer")
@@ -400,7 +402,8 @@ def workflows_page(request: Request, modeles: str = "", integration: str = ""):
     for w in items:
         w["steps"] = db.jload(w["steps_json"], [])
         w["runs"] = db.q("SELECT * FROM workflow_runs WHERE workflow_id=? ORDER BY id DESC LIMIT 5", (w["id"],))
-    tpl = [t for t in automations.TEMPLATES if not integration or t["integration"] == integration]
+    tpl = ([t for t in automations.TEMPLATES if t["integration"] == integration] if integration
+           else [t for t in automations.TEMPLATES if t["key"] in automations.FEATURED])
     return render(request, "workflows.html", user=user, items=items, templates_list=tpl, show_templates=bool(modeles)
                   or not items, integration=integration, integrations=automations.INTEGRATIONS, nav="flux")
 
@@ -515,8 +518,9 @@ def reports_csv(request: Request, q: str = "", nb: str = "", intervenant: str = 
 
 @router.get("/outils")
 def tools(request: Request):
-    user = account.require_user(request)
-    return render(request, "tools.html", user=user, nav="outils")
+    # Outils IA retirés : « Importer » et « Enregistrer » font la même chose depuis « Nouvelle réunion ».
+    account.require_user(request)
+    return go("/reunions")
 
 
 @router.get("/parrainage")

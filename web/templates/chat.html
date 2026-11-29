@@ -1,30 +1,31 @@
 {% extends "app.html" %}
-{% set title = "Chat IA" %}
-{% block topbar %}<div class="crumbs">{{ _("Chat IA") }} ›</div><h1>{{ current.title if current else _("Nouveau chat") }}</h1>{% endblock %}
+{% set title = "Assistant IA" %}
+{% block topbar %}<div class="crumbs">{{ _("Assistant IA") }} ›</div><h1>{{ current.title if current else _("Nouveau chat") }}</h1>{% endblock %}
 {% block content %}
+<nav class="tabs"><a href="/chat" class="on">{{ _("Conversations") }}</a><a href="/invites">{{ _("Invites enregistrées") }}</a></nav>
 <div class="chat">
   <div class="stack">
-    <form method="get" class="row"><input type="search" name="q" value="{{ q }}" placeholder="{{ _('Rechercher…') }}" class="grow" style="width:auto"><a class="btn primary sm" href="/chat">✦ {{ _("Nouveau") }}</a></form>
+    <form method="get" class="row"><input type="search" name="q" value="{{ q }}" placeholder="{{ _('Rechercher…') }}" class="grow" style="width:auto"><a class="btn primary sm" href="/chat">{{ icon("plus") }} {{ _("Nouveau") }}</a></form>
     <div class="history">{% for c in chats %}<a class="btn {{ 'primary' if current and c.id == current.id }}" style="justify-content:flex-start;white-space:normal" href="/chat/{{ c.id }}">{{ c.title }}</a>
-    {% else %}<p class="muted" style="text-align:center">💬<br>{{ _("Pas encore de conversations avec l'IA") }}</p>{% endfor %}</div>
+    {% else %}<p class="muted" style="text-align:center">{{ _("Pas encore de conversations avec l'IA") }}</p>{% endfor %}</div>
   </div>
   <div class="card" style="display:flex;flex-direction:column" data-chat="{{ current.id if current else '' }}">
     <div class="row" style="margin-bottom:8px" data-chat-meetings>
       <b>{{ _("Réunions") }} :</b>{% for s in selected %}<span class="pill tag" data-sel="{{ s.id }}">{{ s.title }} · {{ s.started_at|date('%d/%m') }}</span>{% else %}<span class="muted">{{ _("aucune pour l'instant") }}</span>{% endfor %}
-      <button class="btn sm" data-open="dlg-pick">＋ {{ _("Ajouter des réunions") }}</button>
-      {% if current %}<button class="icon-btn" style="margin-left:auto" data-chat-delete title="{{ _('Supprimer la conversation') }}">🗑</button>{% endif %}
+      <button class="btn sm" data-open="dlg-pick">{{ icon("plus") }} {{ _("Ajouter des réunions") }}</button>
+      {% if current %}<button class="icon-btn" style="margin-left:auto" data-chat-delete title="{{ _('Supprimer la conversation') }}" aria-label="{{ _('Supprimer la conversation') }}">{{ icon("trash") }}</button>{% endif %}
     </div>
     <div class="msgs" data-msgs>
       {% for msg in messages %}<div class="bubble {{ msg.role }}">{% if msg.role == 'assistant' %}<div class="prose">{{ msg.content|md|safe }}</div>{% else %}{{ msg.content }}{% endif %}</div>
-      {% else %}<div class="empty" style="margin:auto"><div class="big">✦</div><h2>{{ _("Bonjour !") }}</h2><p>{{ _("Comment puis-je vous aider aujourd'hui ? Choisissez une ou plusieurs réunions, puis posez votre question.") }}</p>
+      {% else %}<div class="empty" style="margin:auto"><h2>{{ _("Posez une question sur vos réunions") }}</h2><p>{{ _("Choisissez une ou plusieurs réunions, puis posez votre question.") }}</p>
         <p class="muted">{{ _("Ex. : Qu'a-t-on décidé avec le client ce mois-ci ? Quelles actions sont encore ouvertes ?") }}</p>
-        <button class="btn primary" data-open="dlg-pick">＋ {{ _("Ajouter des réunions pour commencer") }}</button></div>{% endfor %}
+        <button class="btn primary" data-open="dlg-pick">{{ icon("plus") }} {{ _("Ajouter des réunions pour commencer") }}</button></div>{% endfor %}
     </div>
     <form class="ask" data-chat-form style="margin-top:12px"><textarea name="body" placeholder="{{ _('Sélectionnez d\'abord les réunions dont vous voulez discuter, puis posez votre question') }}" required></textarea>
       <button class="btn primary">{{ _("Envoyer") }}</button></form>
   </div>
 </div>
-<dialog id="dlg-pick"><div class="dh"><h2>{{ _("Ajouter des réunions") }}</h2><button class="icon-btn" data-close>✕</button></div>
+<dialog id="dlg-pick"><div class="dh"><h2>{{ _("Ajouter des réunions") }}</h2><button class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
   <div class="db"><input type="search" placeholder="{{ _('Rechercher des réunions…') }}" data-pick-search>
     <div style="max-height:50vh;overflow-y:auto;margin-top:8px" data-pick-list>{% set sel_ids = selected|map(attribute='id')|list %}
       {% for mt in all_meetings %}<label class="check" style="padding:6px 0;margin:0;border-bottom:1px solid var(--line)"><input type="checkbox" value="{{ mt.id }}" {{ 'checked' if mt.id in sel_ids }}> <span class="grow">{{ mt.title }}</span><small class="muted">{{ mt.started_at|date('%d/%m/%Y') }}</small></label>

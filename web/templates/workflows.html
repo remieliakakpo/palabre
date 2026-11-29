@@ -1,24 +1,24 @@
 {% extends "app.html" %}
-{% set title = "Flux de travail" %}
-{% block topbar %}<h1>{{ _("Flux de travail") }}</h1><div class="mactions"><button class="btn primary" data-open="dlg-templates">＋ {{ _("Nouveau flux de travail") }}</button></div>{% endblock %}
+{% set title = "Automatisations" %}
+{% block topbar %}<h1>{{ _("Automatisations") }}</h1><div class="mactions"><button class="btn primary" data-open="dlg-templates">{{ icon("plus") }} {{ _("Nouvelle automatisation") }}</button></div>{% endblock %}
 {% block content %}
 {% if items %}<div class="scroll-x"><table class="table"><thead><tr><th>{{ _("Nom") }}</th><th>{{ _("Étapes") }}</th><th>{{ _("Dernière exécution") }}</th><th>{{ _("État") }}</th><th></th></tr></thead><tbody>
 {% for w in items %}<tr><td><a href="/flux/{{ w.id }}"><b>{{ w.name }}</b></a></td><td>{{ w.steps|map(attribute='type')|join(' → ') }}</td>
-  <td>{% if w.runs %}{{ '✅' if w.runs[0].status == 'ok' else '⚠️' }} {{ w.runs[0].created_at|date }}{% else %}<span class="muted">{{ _("Jamais") }}</span>{% endif %}</td>
+  <td>{% if w.runs %}{{ w.runs[0].created_at|date }}{% if w.runs[0].status != 'ok' %} <span class="pill" style="color:var(--danger)">{{ _("Échec") }}</span>{% endif %}{% else %}<span class="muted">{{ _("Jamais") }}</span>{% endif %}</td>
   <td><form method="post" action="/flux/{{ w.id }}/basculer"><button class="btn sm">{{ _("Actif") if w.enabled else _("En pause") }}</button></form></td>
-  <td><a class="btn sm" href="/flux/{{ w.id }}">✎</a></td></tr>{% endfor %}</tbody></table></div>
-{% else %}<div class="empty"><div class="big">⇢</div><h2>{{ _("Automatisez ce qui suit vos réunions") }}</h2>
+  <td><a class="btn sm" href="/flux/{{ w.id }}">{{ _("Modifier") }}</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty"><h2>{{ _("Automatisez ce qui suit vos réunions") }}</h2>
   <p>{{ _("Dès qu'une réunion est transcrite, envoyez le rapport par courriel, sur WhatsApp ou Slack, ou rangez-le dans vos outils.") }}</p></div>{% endif %}
 
-<dialog id="dlg-templates" class="wide" {{ 'data-autoopen' if show_templates }}><div class="dh"><h2>📚 {{ _("Modèles de flux de travail") }}</h2><button class="icon-btn" data-close>✕</button></div>
+<dialog id="dlg-templates" class="wide" {{ 'data-autoopen' if show_templates }}><div class="dh"><h2>{{ _("Modèles d'automatisation") }}</h2><button class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
   <div class="db"><div class="split">
-    <div class="history"><b>{{ _("Intégrations") }}</b><a class="btn sm {{ 'primary' if not integration }}" href="/flux?modeles=1">{{ _("Toutes") }}</a>
+    <div class="history"><b>{{ _("Intégrations") }}</b><a class="btn sm {{ 'primary' if not integration }}" href="/flux?modeles=1">{{ _("Les plus utiles") }}</a>
       {% for i in integrations %}<a class="btn sm {{ 'primary' if integration == i }}" href="/flux?modeles=1&integration={{ i|urlencode }}">{{ _(i) }}</a>{% endfor %}</div>
     <div>
-      <form method="post" action="/flux" class="card row" style="margin-bottom:12px"><input type="hidden" name="steps_json" value="[]"><input class="grow" type="text" name="name" placeholder="{{ _('Nom du flux') }}" required style="width:auto"><button class="btn">{{ _("Commencer avec un flux vide") }} ＋</button></form>
+      <form method="post" action="/flux" class="card row" style="margin-bottom:12px"><input type="hidden" name="steps_json" value="[]"><input class="grow" type="text" name="name" placeholder="{{ _('Nom de l\'automatisation') }}" required style="width:auto"><button class="btn">{{ _("Créer la vôtre") }}</button></form>
       <p class="muted">{{ _("ou essayez un modèle :") }}</p>
       <div class="grid">{% for t in templates_list %}<form method="post" action="/flux" class="card tile"><input type="hidden" name="template" value="{{ t.key }}"><input type="hidden" name="name" value="{{ _(t.title) }}">
-        <div class="row" style="justify-content:space-between"><span class="pill tag">{{ _(t.integration) }}</span><span class="pill">{{ _("Recommandé") }}</span></div>
+        <div class="row" style="justify-content:space-between"><span class="pill tag">{{ _(t.integration) }}</span></div>
         <b>{{ _(t.title) }}</b><small class="muted">{{ t.steps|length }} {{ _("étape(s)") }}{% if t.steps[0].hint %} · {{ _(t.steps[0].hint) }}{% endif %}</small>
         <div class="foot"><button class="btn sm primary">{{ _("Utiliser") }}</button></div></form>{% endfor %}</div>
     </div></div></div></dialog>

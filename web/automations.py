@@ -101,6 +101,8 @@ TEMPLATES = [
                                                         "et fais des notes point par point."}]},
 ]
 TEMPLATES_BY_KEY = {t["key"]: t for t in TEMPLATES}
+# Les 5 modèles proposés par défaut ; les autres restent accessibles en filtrant par intégration.
+FEATURED = ("mail_participants", "whatsapp", "slack", "drive", "hubspot")
 INTEGRATIONS = ["Courriel", "WhatsApp", "Slack", "Notion", "Linear", "HubSpot", "Pipedrive",
                 "Google Drive", "Microsoft OneDrive", "Dropbox"]
 

@@ -3,24 +3,23 @@
   {% if space %}<div class="crumbs"><a href="/espaces">{{ _("Espaces") }}</a> ›</div>{% endif %}
   <h1>{{ title if space else _(title) }}</h1>
   <div class="mactions">
-    {% if nav == 'reunions' %}
-      <a class="btn" href="/chat">✦ {{ _("Demander à l'IA") }}</a>
-      <button class="btn primary" data-open="dlg-upload">⬆ {{ _("Importer une transcription ou un enregistrement") }}</button>
-    {% elif space %}
-      <a class="btn" href="/chat">✦ {{ _("Demander à l'IA") }}</a>
-      {% if space.owner_id == user.id %}<form method="post" action="/espaces/{{ space.id }}/supprimer" data-confirm="{{ _('Supprimer cet espace ? Les réunions sont conservées.') }}"><button class="btn danger">{{ _("Supprimer l'espace") }}</button></form>{% endif %}
-    {% elif nav == 'recherche' %}<a class="btn" href="/chat">✦ {{ _("Demander à l'IA") }}</a>{% endif %}
+    {% if space and space.owner_id == user.id %}<form method="post" action="/espaces/{{ space.id }}/supprimer" data-confirm="{{ _('Supprimer cet espace ? Les réunions sont conservées.') }}"><button class="btn danger">{{ _("Supprimer l'espace") }}</button></form>{% endif %}
   </div>
 {% endblock %}
 {% block content %}
-<form class="toolbar" method="get">
-  <div class="search"><input type="search" name="q" value="{{ q }}" placeholder="{{ _('Recherchez des mots-clés, des participants, des étiquettes et plus encore…') }}"></div>
+{% if nav in ('reunions', 'recherche', 'archive') %}
+<nav class="tabs"><a href="/reunions" class="{{ 'on' if nav in ('reunions', 'recherche') }}">{{ _("Toutes") }}</a><a href="/archive" class="{{ 'on' if nav == 'archive' }}">{{ _("Archivées") }}</a></nav>
+{% elif nav == 'partages' %}
+<nav class="tabs"><a href="/espaces">{{ _("Tous les espaces") }}</a><a href="/espaces?filtre=partages">{{ _("Espaces partagés avec moi") }}</a><a href="/partages" class="on">{{ _("Réunions partagées avec moi") }}</a></nav>
+{% endif %}
+<form class="toolbar" method="get" {% if nav == 'reunions' %}action="/recherche"{% endif %}>
+  <div class="search">{{ icon("search") }}<input type="search" name="q" value="{{ q }}" placeholder="{{ _('Rechercher un mot, un participant, une étiquette…') }}"></div>
   <input type="hidden" name="vue" value="{{ vue }}">
   <div class="seg">
-    <a class="{{ 'on' if vue != 'resumes' }}" href="?vue=chronologie&q={{ q|urlencode }}&tri={{ tri }}">☰ {{ _("Chronologie") }}</a>
-    <a class="{{ 'on' if vue == 'resumes' }}" href="?vue=resumes&q={{ q|urlencode }}&tri={{ tri }}">▤ {{ _("Résumés") }}</a>
+    <a class="{{ 'on' if vue != 'resumes' }}" href="?vue=chronologie&q={{ q|urlencode }}&tri={{ tri }}">{{ _("Liste") }}</a>
+    <a class="{{ 'on' if vue == 'resumes' }}" href="?vue=resumes&q={{ q|urlencode }}&tri={{ tri }}">{{ _("Résumés") }}</a>
   </div>
-  {% if tags is not none and (tags or speakers or search_mode or nav=='reunions') %}<button type="button" class="btn" data-toggle-filters>⚲ {{ _("Filtre") }}</button>{% endif %}
+  {% if tags is not none and (tags or speakers or search_mode or nav=='reunions') %}<button type="button" class="btn" data-toggle-filters>{{ _("Filtres") }}</button>{% endif %}
   <select name="tri" onchange="this.form.submit()" style="width:auto">
     {% if search_mode %}<option value="relevance" {{ 'selected' if tri=='relevance' }}>{{ _("Tri : pertinence") }}</option>{% endif %}
     <option value="recent" {{ 'selected' if tri=='recent' }}>{{ _("Tri : le plus récent d'abord") }}</option>
@@ -42,8 +41,8 @@
 </form>
 
 {% if nav == 'reunions' and limits.meetings and usage.meetings >= limits.meetings %}
-<div class="notice"><span>⚠️ {{ _("Vous avez atteint la limite de réunions de votre forfait ce mois-ci. Les réunions existantes restent accessibles.") }}</span>
-  <a class="btn accent sm" href="/tarifs">{{ _("Passer au forfait supérieur") }}</a></div>
+<div class="notice"><span>{{ _("Vous avez atteint la limite de réunions de votre forfait ce mois-ci. Les réunions existantes restent accessibles.") }}</span>
+  <a class="btn primary sm" href="/tarifs">{{ _("Passer au forfait supérieur") }}</a></div>
 {% endif %}
 
 {% if items %}
@@ -56,23 +55,23 @@
   {% endfor %}
   </div>
 {% elif search_mode and not has_query %}
-  <div class="empty"><div class="big">⌕</div><h2>{{ _("Recherchez vos réunions") }}</h2>
+  <div class="empty"><h2>{{ _("Recherchez vos réunions") }}</h2>
     <p>{{ _("Tapez un terme pour trouver des réunions, des sujets ou des participants. Utilisez les filtres pour affiner.") }}</p>
-    <p>• {{ _("Recherche dans les titres, les transcriptions, les rapports et les participants") }}<br>• {{ _("Filtres par date, étiquette, participant ou plateforme") }}</p></div>
+</div>
 {% elif shared_mode %}
-  <div class="empty"><div class="big">⇄</div><h2>{{ _("Rien n'a encore été partagé avec vous") }}</h2><p>{{ _("Les réunions que vos collègues partagent avec vous apparaîtront ici.") }}</p></div>
+  <div class="empty"><h2>{{ _("Rien n'a encore été partagé avec vous") }}</h2><p>{{ _("Les réunions que vos collègues partagent avec vous apparaîtront ici.") }}</p></div>
 {% elif archive_mode %}
-  <div class="empty"><div class="big">⌧</div><h2>{{ _("L'archive est vide") }}</h2><p>{{ _("Archivez une réunion pour la retirer de votre liste sans la supprimer.") }}</p></div>
+  <div class="empty"><h2>{{ _("L'archive est vide") }}</h2><p>{{ _("Archivez une réunion pour la retirer de votre liste sans la supprimer.") }}</p></div>
 {% elif space %}
-  <div class="empty"><div class="big">{{ space.icon }}</div><h2>{{ _("Cet espace est vide") }}</h2>
+  <div class="empty"><h2>{{ _("Cet espace est vide") }}</h2>
     <p>{{ _("Ouvrez une réunion et choisissez « Ajouter à l'espace ».") }}{% if space.auto_rule %} {{ _("Les réunions contenant « {r} » y seront rangées automatiquement.", r=space.auto_rule) }}{% endif %}</p></div>
 {% else %}
-  <div class="empty"><div class="big">🎙️</div><h2>{{ _("Votre première réunion") }}</h2>
+  <div class="empty"><h2>{{ _("Votre première réunion") }}</h2>
     <p>{{ _("Enregistrez sur place, importez un fichier, envoyez le robot dans une visio, ou transférez une note vocale WhatsApp.") }}</p>
-    <div class="row" style="justify-content:center"><a class="btn primary" href="/enregistrer">🎙️ {{ _("Enregistrer maintenant") }}</a>
-      <button class="btn" data-open="dlg-upload">⬆ {{ _("Importer") }}</button><button class="btn" data-open="dlg-bot">🤖 {{ _("Robot de réunion") }}</button></div></div>
+    <div class="row" style="justify-content:center"><a class="btn primary" href="/enregistrer">{{ icon("mic") }} {{ _("Enregistrer maintenant") }}</a>
+      <button class="btn" data-open="dlg-upload">{{ icon("upload") }} {{ _("Importer un fichier") }}</button><button class="btn" data-open="dlg-bot">{{ icon("video") }} {{ _("Inviter le robot") }}</button></div></div>
 {% endif %}
 
-<dialog id="dlg-quick"><div class="dh"><h2 data-quick-title>{{ _("Résumé express") }}</h2><button class="icon-btn" data-close>✕</button></div>
+<dialog id="dlg-quick"><div class="dh"><h2 data-quick-title>{{ _("Résumé express") }}</h2><button class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
   <div class="db prose" data-quick-body></div></dialog>
 {% endblock %}

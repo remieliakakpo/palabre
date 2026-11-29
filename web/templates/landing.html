@@ -3,40 +3,30 @@
 {% include "_pub.html" %}
 <section class="hero">
   <div>
-    <span class="pill tag">🇨🇮 🇸🇳 🇨🇲 🇨🇩 🇰🇪 🇳🇬 {{ _("Pensé pour les entreprises africaines") }}</span>
-    <h1>{{ _("Vos réunions, transcrites, résumées et lues à voix haute.") }}</h1>
-    <p class="lead">{{ _("Google Meet, Zoom, Teams, réunions sur place ou notes vocales WhatsApp : recevez l'essentiel, les décisions et qui fait quoi, en texte et en audio, en français ou en anglais.") }}</p>
-    <div class="row"><a class="btn primary" href="/inscription" style="padding:.8em 1.4em">{{ _("Commencer gratuitement") }}</a><a class="btn" href="/tarifs">{{ _("Voir les tarifs") }}</a></div>
-    <p class="muted" style="font-size:.85rem">{{ _("Sans carte bancaire · Paiement Mobile Money ou carte · Annulable à tout moment") }}</p>
+    <h1>{{ _("Le compte rendu de vos réunions, écrit et lu à voix haute.") }}</h1>
+    <p class="lead">{{ _("Meet, Zoom, Teams, réunion sur place ou note vocale WhatsApp. Palabre retient les décisions et qui fait quoi, puis vous l'envoie en texte et en audio.")|replace("Palabre", settings.brand_name) }}</p>
+    <div class="row"><a class="btn primary" href="/inscription" style="padding:.7em 1.2em">{{ _("Essayer gratuitement") }}</a><a class="btn" href="/tarifs" style="padding:.7em 1.2em">{{ _("Voir les tarifs") }}</a></div>
+    <p class="muted" style="font-size:.85rem;margin-top:14px">{{ _("Sans carte bancaire. Paiement Orange Money, MTN, Wave ou carte.") }}</p>
   </div>
-  <div class="mock-screen">
-    <div class="row" style="justify-content:space-between"><b>{{ _("Point commercial hebdo") }}</b><span class="pill">42 min</span></div>
-    <div class="player" style="margin:10px 0"><b>🔊 {{ _("Écouter le rapport") }}</b><span style="flex:1;height:6px;background:rgba(255,255,255,.3);border-radius:6px"><i style="display:block;width:35%;height:100%;background:var(--accent);border-radius:6px"></i></span><span>0:31 / 1:24</span></div>
-    <div class="report"><h3>📌 {{ _("À retenir") }}</h3><ul><li>{{ _("Les ventes d'Abidjan dépassent l'objectif de 12 %.") }}</li><li>{{ _("Le stock de Dakar sera vide dans deux semaines.") }}</li></ul>
-      <h3>☑ {{ _("Actions") }}</h3><ul><li><b>Aminata</b> : {{ _("commander 300 cartons") }} · {{ _("vendredi") }}</li><li><b>Koffi</b> : {{ _("relancer le client Orange") }} · {{ _("mardi") }}</li></ul></div>
+  <div class="shot" aria-label="{{ _('Aperçu d\'un rapport') }}">
+    <div style="display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface-2)"><i style="width:8px;height:8px;border-radius:50%;background:var(--line)"></i><i style="width:8px;height:8px;border-radius:50%;background:var(--line)"></i><i style="width:8px;height:8px;border-radius:50%;background:var(--line)"></i></div>
+    <div class="report" style="padding:16px 18px;display:grid;gap:12px;font-size:.88rem">
+      <div class="row" style="justify-content:space-between"><b>{{ _("Point commercial hebdo") }}</b><span class="muted" style="font-size:.8rem">42 min · Google Meet</span></div>
+      <div class="listen"><span class="avatar" style="width:28px;height:28px;background:var(--brand);color:var(--brand-ink)">{{ icon("play") }}</span><span>{{ _("Écouter le rapport") }}</span><span style="flex:1;height:4px;background:var(--line);border-radius:4px"><i style="display:block;width:38%;height:100%;background:var(--brand);border-radius:4px"></i></span><span class="muted" style="font-size:.8rem">0:31 / 1:24</span></div>
+      <div><h3>{{ _("À retenir") }}</h3><ul><li>{{ _("Les ventes d'Abidjan dépassent l'objectif de 12 %.") }}</li><li>{{ _("Le stock de Dakar sera vide dans deux semaines.") }}</li></ul></div>
+      <div><h3>{{ _("Actions") }}</h3><ul><li><b>Aminata</b> : {{ _("commander 300 cartons") }}, {{ _("vendredi") }}</li><li><b>Koffi</b> : {{ _("relancer le client") }}, {{ _("mardi") }}</li></ul></div>
+    </div>
   </div>
 </section>
-<section class="section alt" id="fonctions"><h2 style="text-align:center">{{ _("Tout ce qu'il faut pour transformer les réunions en actions") }}</h2>
-  <div class="features" style="margin-top:18px">
-  {% for ic, t, d in [
-    ("🎙️", "Transcription en direct", "Extension pour Meet, Zoom et Teams, robot qui rejoint la visio, ou enregistrement au téléphone pour les réunions sur place."),
-    ("💬", "WhatsApp intégré", "Transférez une note vocale ou un audio : le rapport et sa version audio arrivent sur WhatsApp et dans votre espace."),
-    ("🔊", "Rapport lu à voix haute", "Une voix d'homme ou de femme naturelle lit l'essentiel en une minute et demie. Idéal sur la route."),
-    ("✦", "Résumés et chat IA", "Résumé express ou détaillé, décisions, tâches, courriel de suivi, diapositives, questions sur une ou plusieurs réunions."),
-    ("☑", "Actions à suivre", "Qui fait quoi, pour quand, sur toutes vos réunions, à cocher au fil de l'eau."),
-    ("#", "Espaces d'équipe", "Rangez automatiquement par client, projet ou chantier, et partagez avec les bonnes personnes."),
-    ("⇢", "Flux de travail", "Après chaque réunion : courriel aux participants, Slack, WhatsApp, Notion, Google Drive, CRM…"),
-    ("▥", "Rapports", "Temps passé en réunion, participants, plateformes, export CSV pour vos tableaux de bord."),
-    ("📱", "Fait pour le mobile", "Pages légères, reprise après coupure réseau, paiement Mobile Money.")] %}
-    <div class="feature"><div class="ic">{{ ic }}</div><h3>{{ _(t) }}</h3><p class="muted">{{ _(d) }}</p></div>{% endfor %}</div></section>
-<section class="section" id="whatsapp"><div class="hero" style="padding:0">
-  <div><h2>💬 {{ _("Une note vocale WhatsApp devient un compte rendu") }}</h2><p class="lead">{{ _("Pas d'application à installer pour vos équipes de terrain : elles transfèrent l'audio au numéro du service et reçoivent le rapport écrit et lu, en quelques minutes.") }}</p></div>
-  <div class="mock-screen" style="background:#E7DDCD"><div class="bubble user" style="margin-left:auto;width:fit-content">🎤 ▶︎ ━━━━━━ 12:30</div>
-    <div class="bubble assistant" style="margin-top:8px">📝 <b>{{ _("Réunion de chantier") }}</b><br>• {{ _("Le ciment arrive jeudi.") }}<br>✅ {{ _("Coulage de la dalle vendredi.") }}<br>📌 <b>Koffi</b> : {{ _("préparer l'équipe") }}</div>
-    <div class="bubble assistant" style="margin-top:8px;width:fit-content">🔊 ▶︎ ━━━━━━ 1:24</div></div></div></section>
-<section class="section alt" id="equipes"><h2 style="text-align:center">{{ _("Pour qui ?") }}</h2><div class="features" style="margin-top:14px">
+<div class="three" id="fonctions">
+  <div><span class="kicker">{{ _("Rapport audio") }}</span><h3>{{ _("Écoutez l'essentiel en une minute et demie") }}</h3><p>{{ _("Une voix naturelle lit le résumé, les décisions et les tâches. Pratique sur la route ou sur un chantier.") }}</p></div>
+  <div id="whatsapp"><span class="kicker">WhatsApp</span><h3>{{ _("Transférez une note vocale, recevez le compte rendu") }}</h3><p>{{ _("Vos équipes de terrain n'installent rien. Le rapport revient dans la même conversation.") }}</p></div>
+  <div><span class="kicker">{{ _("Suivi") }}</span><h3>{{ _("Qui fait quoi, et pour quand") }}</h3><p>{{ _("Les tâches de toutes vos réunions au même endroit, à cocher au fil de la semaine.") }}</p></div>
+</div>
+<section class="section" id="equipes"><h2>{{ _("Pour qui ?") }}</h2>
+  <div class="features" style="margin-top:14px">
   {% for t, d in [("Équipes commerciales", "Notes d'appel pour le CRM, objections, prochaines étapes."), ("BTP, mines, terrain", "Réunions de chantier sans ordinateur, depuis WhatsApp."), ("ONG et institutions", "Comptes rendus d'ateliers, décisions et responsables."), ("Ressources humaines", "Synthèses d'entretiens, réunions individuelles.")] %}
-  <div class="feature"><h3>{{ _(t) }}</h3><p class="muted">{{ _(d) }}</p></div>{% endfor %}</div></section>
-<section class="section" style="text-align:center"><h2>{{ _("Commencez avec 10 réunions gratuites par mois") }}</h2><a class="btn primary" href="/inscription">{{ _("Créer mon compte") }}</a></section>
+  <div class="feature"><h3>{{ _(t) }}</h3><p class="muted" style="margin:0">{{ _(d) }}</p></div>{% endfor %}</div></section>
+<section class="section alt"><div class="row" style="justify-content:space-between;gap:16px"><h2 style="margin:0">{{ _("Essayez sur vos prochaines réunions.") }}</h2><a class="btn primary" href="/inscription">{{ _("Créer mon compte") }}</a></div></section>
 {% include "_foot.html" %}
 {% endblock %}

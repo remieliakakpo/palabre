@@ -1,31 +1,31 @@
 {% extends "app.html" %}
-{% set title = "Flux de travail" %}
-{% block topbar %}<div class="crumbs"><a href="/flux">{{ _("Flux de travail") }}</a> ›</div><h1>{{ wf.name }}</h1>
+{% set title = "Automatisations" %}
+{% block topbar %}<div class="crumbs"><a href="/flux">{{ _("Automatisations") }}</a> ›</div><h1>{{ wf.name }}</h1>
 <div class="mactions"><form method="post" action="/flux/{{ wf.id }}/basculer"><button class="btn">{{ _("Actif") if wf.enabled else _("En pause") }}</button></form>
-  <form method="post" action="/flux/{{ wf.id }}/supprimer" data-confirm="{{ _('Supprimer ce flux ?') }}"><button class="btn danger">🗑</button></form></div>{% endblock %}
+  <form method="post" action="/flux/{{ wf.id }}/supprimer" data-confirm="{{ _('Supprimer ce flux ?') }}"><button class="btn danger">{{ _("Supprimer") }}</button></form></div>{% endblock %}
 {% block content %}
 <div class="mgrid"><div>
 <form method="post" action="/flux" class="stack" data-wf-form>
   <input type="hidden" name="workflow_id" value="{{ wf.id }}"><input type="hidden" name="steps_json"><input type="hidden" name="condition_json">
   <div class="card"><label style="margin-top:0">{{ _("Nom") }}</label><input type="text" name="name" value="{{ wf.name }}" required></div>
-  <div class="card"><h3>⚡ {{ _("Déclencheur : quand une réunion est prête") }}</h3><p class="muted" style="margin:0">{{ _("Conditions facultatives (toutes doivent être remplies) :") }}</p>
+  <div class="card"><h3>{{ _("Déclencheur : quand une réunion est prête") }}</h3><p class="muted" style="margin:0">{{ _("Conditions facultatives (toutes doivent être remplies) :") }}</p>
     <div class="row"><div class="grow"><label>{{ _("Le titre contient") }}</label><input type="text" data-cond="title_contains" value="{{ wf.condition.title_contains or '' }}"></div>
       <div class="grow"><label>{{ _("Un participant s'appelle") }}</label><input type="text" data-cond="participant" value="{{ wf.condition.participant or '' }}"></div>
       <div class="grow"><label>{{ _("Étiquette") }}</label><input type="text" data-cond="tag" value="{{ wf.condition.tag or '' }}"></div>
       <div class="grow"><label>{{ _("Plateforme") }}</label><select data-cond="platform"><option value="">{{ _("Toutes") }}</option>{% for k, v in PLATFORMS.items() %}<option value="{{ k }}" {{ 'selected' if wf.condition.platform == k }}>{{ _(v) }}</option>{% endfor %}</select></div></div></div>
   <div data-steps></div>
   <div class="row"><b>{{ _("Ajouter une étape") }} :</b>
-    <button type="button" class="btn sm" data-add-step="ai">✦ {{ _("IA") }}</button><button type="button" class="btn sm" data-add-step="email">✉ {{ _("Courriel") }}</button>
-    <button type="button" class="btn sm" data-add-step="whatsapp">💬 WhatsApp</button><button type="button" class="btn sm" data-add-step="slack">Slack</button>
-    <button type="button" class="btn sm" data-add-step="webhook">⇢ {{ _("Webhook (Notion, Drive, HubSpot… via Make, Zapier, n8n)") }}</button>
-    <button type="button" class="btn sm" data-add-step="tag">🏷 {{ _("Étiquette") }}</button><button type="button" class="btn sm" data-add-step="space">＃ {{ _("Espace") }}</button></div>
+    <button type="button" class="btn sm" data-add-step="ai">{{ _("IA") }}</button><button type="button" class="btn sm" data-add-step="email">{{ _("Courriel") }}</button>
+    <button type="button" class="btn sm" data-add-step="whatsapp">WhatsApp</button><button type="button" class="btn sm" data-add-step="slack">Slack</button>
+    <button type="button" class="btn sm" data-add-step="webhook">{{ _("Webhook (Notion, Drive, HubSpot… via Make, Zapier, n8n)") }}</button>
+    <button type="button" class="btn sm" data-add-step="tag">{{ _("Étiquette") }}</button><button type="button" class="btn sm" data-add-step="space">{{ _("Espace") }}</button></div>
   <div><button class="btn primary">{{ _("Enregistrer") }}</button></div>
 </form>
 <script type="application/json" id="wf-data">{{ {"steps": wf.steps, "quick": quick|map('first')|list, "labels": quick|map(attribute=1)|list, "spaces": spaces|map(attribute='id')|list, "spaceNames": spaces|map(attribute='name')|list}|tojson }}</script>
 </div>
-<aside class="aside"><div class="card"><h3>▶ {{ _("Tester sur une réunion") }}</h3>
+<aside class="aside"><div class="card"><h3>{{ _("Tester sur une réunion") }}</h3>
   <form method="post" action="/flux/{{ wf.id }}/tester" class="stack"><select name="meeting_id">{% for r in recent %}<option value="{{ r.id }}">{{ r.title }}</option>{% else %}<option disabled>{{ _("Aucune réunion prête") }}</option>{% endfor %}</select>
     <button class="btn" {{ 'disabled' if not recent }}>{{ _("Lancer le test") }}</button></form></div>
-  <div class="card"><h3>{{ _("Historique") }}</h3>{% for r in runs %}<div style="font-size:.85rem;border-bottom:1px solid var(--line);padding:6px 0">{{ '✅' if r.status == 'ok' else '⚠️' }} {{ r.created_at|date }} · {{ r.title or '' }}<br><span class="muted">{{ r.log }}</span></div>{% else %}<p class="muted">{{ _("Pas encore exécuté.") }}</p>{% endfor %}</div></aside>
+  <div class="card"><h3>{{ _("Historique") }}</h3>{% for r in runs %}<div style="font-size:.85rem;border-bottom:1px solid var(--line);padding:6px 0">{{ '' if r.status == 'ok' else _('Échec') ~ ' :' }} {{ r.created_at|date }} · {{ r.title or '' }}<br><span class="muted">{{ r.log }}</span></div>{% else %}<p class="muted">{{ _("Pas encore exécuté.") }}</p>{% endfor %}</div></aside>
 </div>
 {% endblock %}

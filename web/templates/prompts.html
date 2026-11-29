@@ -1,24 +1,25 @@
 {% extends "app.html" %}
-{% set title = "Invites IA" %}
-{% block topbar %}<h1>{{ _("Invites IA") }}</h1><div class="mactions">
-  <div class="seg"><a class="{{ 'on' if onglet=='miennes' }}" href="?onglet=miennes">{{ _("Les miennes") }}</a><a class="{{ 'on' if onglet=='equipe' }}" href="?onglet=equipe">{{ _("Équipe") }}</a><a class="{{ 'on' if onglet=='explorer' }}" href="?onglet=explorer">{{ _("Explorer") }}</a></div>
-  <button class="btn primary" data-open="dlg-prompt" data-prompt-new>＋ {{ _("Nouvelle invite") }}</button></div>{% endblock %}
+{% set title = "Assistant IA" %}
+{% block topbar %}<h1>{{ _("Assistant IA") }}</h1><div class="mactions">
+  <button class="btn primary" data-open="dlg-prompt" data-prompt-new>{{ icon("plus") }} {{ _("Nouvelle invite") }}</button></div>{% endblock %}
 {% block content %}
+<nav class="tabs"><a href="/chat">{{ _("Conversations") }}</a><a href="/invites" class="on">{{ _("Invites enregistrées") }}</a></nav>
+<div class="seg" style="margin-bottom:12px"><a class="{{ 'on' if onglet=='miennes' }}" href="?onglet=miennes">{{ _("Les miennes") }}</a><a class="{{ 'on' if onglet=='equipe' }}" href="?onglet=equipe">{{ _("Équipe") }}</a><a class="{{ 'on' if onglet=='explorer' }}" href="?onglet=explorer">{{ _("Exemples") }}</a></div>
 <p class="muted">{{ _("Enregistrez vos consignes préférées pour les réutiliser sur n'importe quelle réunion, seul ou en équipe.") }}</p>
 {% for g, items in groups.items() %}<h2 style="margin-top:14px">{{ _(g) }}</h2><div class="grid">{% for p in items %}
   <div class="card tile"><b>{{ _(p.title) }}</b><div class="muted" style="font-size:.88rem">{{ _(p.prompt)|truncate(180) }}</div>
-    <div class="foot">{% if p.author %}<small class="muted">{{ _("par") }} {{ p.author }}</small>{% elif p.shared %}<span class="pill tag">👥 {{ _("Partagée") }}</span>{% else %}<span></span>{% endif %}
-      {% if onglet == 'miennes' %}<span class="row"><button class="btn sm" data-open="dlg-prompt" data-prompt-edit='{{ {"id": p.id, "title": p.title, "prompt": p.prompt, "group_name": p.group_name, "shared": p.shared}|tojson }}'>✎</button>
-        <form method="post" action="/invites/{{ p.id }}/supprimer" data-confirm="{{ _('Supprimer cette invite ?') }}"><button class="btn sm danger">🗑</button></form></span>
-      {% else %}<button class="btn sm" data-open="dlg-prompt" data-prompt-edit='{{ {"title": _(p.title), "prompt": _(p.prompt), "group_name": _(p.group_name)}|tojson }}'>＋ {{ _("Copier dans les miennes") }}</button>{% endif %}</div></div>
+    <div class="foot">{% if p.author %}<small class="muted">{{ _("par") }} {{ p.author }}</small>{% elif p.shared %}<span class="pill tag">{{ _("Partagée") }}</span>{% else %}<span></span>{% endif %}
+      {% if onglet == 'miennes' %}<span class="row"><button class="btn sm" data-open="dlg-prompt" data-prompt-edit='{{ {"id": p.id, "title": p.title, "prompt": p.prompt, "group_name": p.group_name, "shared": p.shared}|tojson }}'>{{ _("Modifier") }}</button>
+        <form method="post" action="/invites/{{ p.id }}/supprimer" data-confirm="{{ _('Supprimer cette invite ?') }}"><button class="btn sm danger">{{ _("Supprimer") }}</button></form></span>
+      {% else %}<button class="btn sm" data-open="dlg-prompt" data-prompt-edit='{{ {"title": _(p.title), "prompt": _(p.prompt), "group_name": _(p.group_name)}|tojson }}'>{{ icon("plus") }} {{ _("Copier dans les miennes") }}</button>{% endif %}</div></div>
 {% endfor %}</div>{% else %}
-<div class="empty"><div class="big">🗂</div>{% if onglet == 'equipe' %}<h2>{{ _("Rien n'a encore été partagé") }}</h2><p>{{ _("Enregistrez une invite dans un groupe partagé pour que toute votre équipe puisse l'utiliser.") }}</p>
+<div class="empty">{% if onglet == 'equipe' %}<h2>{{ _("Rien n'a encore été partagé") }}</h2><p>{{ _("Enregistrez une invite dans un groupe partagé pour que toute votre équipe puisse l'utiliser.") }}</p>
   {% else %}<h2>{{ _("Réutilisez vos invites préférées") }}</h2><p>{{ _("Enregistrez et organisez les invites d'IA pour vous et votre équipe.") }}</p>{% endif %}
-  <button class="btn primary" data-open="dlg-prompt" data-prompt-new>＋ {{ _("Enregistrer une invite") }}</button></div>{% endfor %}
-<dialog id="dlg-prompt"><form method="post" action="/invites"><div class="dh"><h2>{{ _("Invite IA") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
+  <button class="btn primary" data-open="dlg-prompt" data-prompt-new>{{ icon("plus") }} {{ _("Enregistrer une invite") }}</button></div>{% endfor %}
+<dialog id="dlg-prompt"><form method="post" action="/invites"><div class="dh"><h2>{{ _("Invite IA") }}</h2><button type="button" class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
   <div class="db"><input type="hidden" name="prompt_id"><label>{{ _("Titre") }}</label><input type="text" name="title" required>
     <label>{{ _("Groupe") }}</label><input type="text" name="group_name" placeholder="{{ _('Ex. : Ventes, RH, Projet') }}">
     <label>{{ _("Consigne") }}</label><textarea name="prompt" required style="min-height:140px"></textarea>
-    <label class="check"><input type="checkbox" name="shared"> 👥 {{ _("Partager avec mon équipe") }}</label>
+    <label class="check"><input type="checkbox" name="shared"> {{ _("Partager avec mon équipe") }}</label>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary">{{ _("Enregistrer") }}</button></div></div></form></dialog>
 {% endblock %}

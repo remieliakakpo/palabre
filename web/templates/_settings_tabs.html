@@ -1,0 +1,3 @@
+<nav class="tabs">{% for k, v in [('profil','Profil et préférences'),('extension','Extension et robot'),('integrations','Intégrations'),('equipe','Équipe'),('facturation','Forfait et facturation'),('donnees','Données et confidentialité')] %}
+  <a href="/parametres?onglet={{ k }}" class="{{ 'on' if onglet == k }}">{{ _(v) }}</a>{% endfor %}
+  <a href="/rapports" class="{{ 'on' if nav == 'rapports' }}">{{ _("Statistiques") }}</a></nav>

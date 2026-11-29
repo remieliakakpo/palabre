@@ -8,6 +8,7 @@ import html
 import json
 import logging
 import time
+from urllib.parse import quote
 from pathlib import Path
 
 import markdown as md_lib
@@ -15,6 +16,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -70,9 +72,13 @@ def _initials(name: str | None) -> str:
     return "".join(p[0] for p in parts[:2]).upper() or "?"
 
 
+def _icon(name: str) -> Markup:
+    return Markup(f'<svg class="i" aria-hidden="true"><use href="#i-{name}"/></svg>')
+
+
 templates.env.filters.update(md=_md, date=_date, longdate=_longdate, minutes=_minutes, ts=fmt_ts,
                              initials=_initials, fromjson=lambda s: db.jload(s, {}))
-templates.env.globals.update(settings=settings, PLATFORMS={
+templates.env.globals.update(icon=_icon, settings=settings, PLATFORMS={
     "meet": "Google Meet", "zoom": "Zoom", "teams": "Microsoft Teams", "whatsapp": "WhatsApp",
     "upload": "Fichier importé", "inperson": "En présentiel", "bot": "Robot de réunion", "text": "Transcription importée"})
 
@@ -85,7 +91,6 @@ def render(request: Request, template: str, status_code: int = 200, **ctx) -> HT
     if user:
         extra["limits"] = account.limits(user)
         extra["usage"] = account.usage(user)
-        extra["nps_due"] = _nps_due(user)
     return templates.TemplateResponse(request, template, {**extra, **ctx}, status_code=status_code)
 
 
@@ -109,7 +114,8 @@ async def http_error(request: Request, exc: StarletteHTTPException):
     if wants_json:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     if exc.status_code == 401:
-        return RedirectResponse(f"/connexion?suite={request.url.path}", status_code=303)
+        nxt = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        return RedirectResponse(f"/connexion?suite={quote(nxt, safe='')}", status_code=303)
     return render(request, "error.html", status_code=exc.status_code, code=exc.status_code, detail=exc.detail)
 
 
