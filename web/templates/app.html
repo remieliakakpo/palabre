@@ -4,7 +4,7 @@
 {% set n = nav|default('') %}
 <div class="shell">
   <aside class="side" id="side">
-    <a class="logo" href="/reunions"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
+    <a class="logo" href="/accueil"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
     <div class="row" style="padding:0 0 12px">
       <div class="menu grow" data-menu>
         <button class="btn primary" style="width:100%;justify-content:center" data-toggle>{{ icon("plus") }} {{ _("Nouvelle réunion") }}</button>
@@ -15,27 +15,43 @@
         </div>
       </div>
     </div>
+    <form class="side-search" method="get" action="/recherche" role="search">{{ icon("search") }}<input type="search" name="q" placeholder="{{ _('Rechercher partout') }}" aria-label="{{ _('Rechercher partout') }}"></form>
     <nav class="nav">
-      <a href="/reunions" class="{{ 'on' if n in ('reunions', 'recherche', 'archive') }}">{{ icon("list") }}{{ _("Réunions") }}</a>
-      <a href="/actions" class="{{ 'on' if n=='actions' }}">{{ icon("check-square") }}{{ _("Actions") }}</a>
-      <a href="/espaces" class="{{ 'on' if n in ('espaces', 'partages') }}">{{ icon("folder") }}{{ _("Espaces") }}</a>
-      <a href="/chat" class="{{ 'on' if n in ('chat', 'invites') }}">{{ icon("chat") }}{{ _("Assistant IA") }}</a>
+      <a href="/accueil" class="{{ 'on' if n=='accueil' }}">{{ icon("home") }}{{ _("Accueil") }}</a>
+      <a href="/reunions" class="{{ 'on' if n in ('reunions', 'recherche', 'archive') }}">{{ icon("list") }}{{ _("Mes réunions") }}</a>
+      <a href="/agenda" class="{{ 'on' if n=='agenda' }}">{{ icon("calendar") }}{{ _("Agenda") }}</a>
+      <a href="/actions" class="{{ 'on' if n=='actions' }}">{{ icon("check-square") }}{{ _("Actions à suivre") }}{% if open_actions %}<span class="badge">{{ open_actions }}</span>{% endif %}</a>
+      <div class="grp">{{ _("Équipe") }}</div>
+      <a href="/espaces" class="{{ 'on' if n=='espaces' }}">{{ icon("folder") }}{{ _("Espaces") }}</a>
+      <a href="/partages" class="{{ 'on' if n=='partages' }}">{{ icon("share") }}{{ _("Partagé avec moi") }}</a>
+      <div class="grp">{{ _("Intelligence") }}</div>
+      <a href="/chat" class="{{ 'on' if n=='chat' }}">{{ icon("chat") }}{{ _("Assistant IA") }}</a>
+      <a href="/invites" class="{{ 'on' if n=='invites' }}">{{ icon("book") }}{{ _("Modèles de compte rendu") }}</a>
+      <div class="grp">{{ _("Outils") }}</div>
       <a href="/flux" class="{{ 'on' if n=='flux' }}">{{ icon("flow") }}{{ _("Automatisations") }}</a>
-      <a href="/parametres" class="{{ 'on' if n in ('parametres', 'rapports', 'parrainage') }}">{{ icon("settings") }}{{ _("Paramètres") }}</a>
+      <a href="/parametres?onglet=integrations" class="{{ 'on' if n=='integrations' }}">{{ icon("plug") }}{{ _("Intégrations") }}</a>
+      <a href="/rapports" class="{{ 'on' if n=='rapports' }}">{{ icon("chart") }}{{ _("Statistiques") }}</a>
+      <div class="grp">{{ _("Compte") }}</div>
+      <a href="/parametres" class="{{ 'on' if n in ('parametres', 'parrainage') }}">{{ icon("settings") }}{{ _("Paramètres") }}</a>
+      <a href="/parametres?onglet=facturation" class="{{ 'on' if n=='facturation' }}">{{ icon("card") }}{{ _("Forfait et paiement") }}</a>
+      <a href="/aide" class="{{ 'on' if n=='aide' }}">{{ icon("help") }}{{ _("Aide") }}</a>
     </nav>
     <div class="usage-card">
       <div><b style="color:var(--ink)">{{ _("Forfait") }} {{ {'free': _('gratuit'), 'pro': 'Pro', 'team': _('Équipe'), 'business': 'Business'}.get(limits.plan, limits.plan) }}</b></div>
-      {% if limits.meetings %}
+      {% if limits.locked %}
+        <div>{{ _("Pas encore activé") }}</div>
+        {% if user.free_blocked %}<a class="up" href="/tarifs">{{ _("Choisir un forfait") }}</a>{% else %}<a class="up" href="/verifier">{{ _("Activer avec un code") }}</a>{% endif %}
+      {% elif limits.meetings %}
         <div>{{ _("{u} sur {l} réunions ce mois-ci", u=usage.meetings, l=limits.meetings) }}</div>
         <div class="bar"><i style="width:{{ [100, (100*usage.meetings/limits.meetings)|round]|min }}%"></i></div>
       {% else %}<div>{{ _("Réunions illimitées") }}</div>{% endif %}
-      {% if limits.credits %}
+      {% if limits.credits and not limits.locked %}
         <div>{{ _("{u} sur {l} crédits IA utilisés", u=usage.credits, l=limits.credits) }}</div>
         <div class="bar"><i style="width:{{ [100, (100*usage.credits/limits.credits)|round]|min }}%"></i></div>
       {% endif %}
-      {% if limits.plan in ('free', 'pro') %}<a class="up" href="/tarifs">{{ _("Passer au forfait supérieur") }}</a>{% endif %}
+      {% if limits.plan in ('free', 'pro') and not limits.locked %}<a class="up" href="/tarifs">{{ _("Passer au forfait supérieur") }}</a>{% endif %}
     </div>
-    <div class="small-links"><a href="/aide">{{ _("Aide") }}</a><a href="/parrainage">{{ _("Réunions gratuites") }}</a></div>
+    <div class="small-links"><a href="/parrainage">{{ icon("gift") }} {{ _("Réunions gratuites") }}</a></div>
     <a class="me" href="/parametres"><span class="avatar">{{ user.name|initials }}</span>
       <span style="min-width:0"><b style="display:block;font-weight:500">{{ user.name }}</b><small style="overflow:hidden;text-overflow:ellipsis;display:block">{{ user.email }}</small></span></a>
   </aside>

@@ -15,7 +15,7 @@
   <button class="btn primary" data-open="dlg-space">{{ _("Créer un espace") }}</button>{% endif %}</div>
 {% endif %}
 <dialog id="dlg-space"><form method="post" action="/espaces"><div class="dh"><h2>{{ _("Créer un espace") }}</h2><button type="button" class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
-  <div class="db"><label>{{ _("Nom") }}</label><input type="text" name="name" required placeholder="{{ _('Ex. : Marketing, Client Orange, Chantier Cocody') }}"><input type="hidden" name="icon" value="">
+  <div class="db"><label>{{ _("Nom") }}</label><input type="text" name="name" required placeholder="{{ _('Ex. : Direction, Client Orange, Projet Dakar') }}"><input type="hidden" name="icon" value="">
     <label>{{ _("Ajouter des membres (facultatif)") }}</label><input type="text" name="members" list="team-emails" placeholder="awa@entreprise.com, koffi@entreprise.com">
     <datalist id="team-emails">{% for t in team %}<option value="{{ t.email }}">{{ t.name }}</option>{% endfor %}</datalist>
     {% if not team %}<p class="muted" style="font-size:.85rem">{{ _("Vous n'avez pas encore d'équipe.") }} <a href="/parametres?onglet=equipe">{{ _("Invitez vos collègues") }}</a></p>{% endif %}

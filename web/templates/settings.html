@@ -11,7 +11,10 @@
   <div class="row"><div class="grow"><label>{{ _("Langue de l'interface et des rapports") }}</label><select name="language">
     <option value="fr" {{ 'selected' if user.language == 'fr' }}>Français</option><option value="en" {{ 'selected' if user.language == 'en' }}>English</option></select></div>
     <div class="grow"><label>{{ _("Voix du rapport lu à voix haute") }}</label><select name="voice">
-    <option value="female" {{ 'selected' if user.voice == 'female' }}>{{ _("Voix de femme") }}</option><option value="male" {{ 'selected' if user.voice == 'male' }}>{{ _("Voix d'homme") }}</option></select></div></div>
+    <option value="female" {{ 'selected' if user.voice == 'female' }}>{{ _("Voix féminine") }}</option><option value="male" {{ 'selected' if user.voice == 'male' }}>{{ _("Voix masculine") }}</option></select></div></div>
+  <h2 id="email" style="margin-top:18px">{{ _("Rapport par e-mail") }}</h2>
+  <label class="check"><input type="checkbox" name="email_report" {{ 'checked' if prefs.get('email_report', True) }}> {{ _("Recevoir automatiquement le rapport par e-mail après chaque réunion (PDF joint)") }}</label>
+  <label>{{ _("L'envoyer aussi à (facultatif, adresses séparées par des virgules)") }}</label><input type="text" name="email_report_to" value="{{ prefs.email_report_to or '' }}" placeholder="direction@entreprise.com, assistante@entreprise.com">
   <h2 id="whatsapp" style="margin-top:18px">WhatsApp</h2>
   <p class="muted" style="margin:0">{{ _("Reliez votre numéro : les notes vocales, audios et vidéos que vous transférez au numéro du service deviennent des réunions dans votre espace, et vous recevez le rapport écrit et sa version audio.") }}</p>
   <label>{{ _("Votre numéro WhatsApp (avec l'indicatif du pays)") }}</label><input type="tel" name="phone" value="{{ user.phone or '' }}" placeholder="225 07 00 00 00 00">

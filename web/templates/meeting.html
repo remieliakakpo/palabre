@@ -26,7 +26,7 @@
     <div class="menu" data-menu><button class="btn" data-toggle>{{ icon("download") }} <span class="lbl-txt">{{ _("Exporter") }}</span></button>
       <div class="pop">{% set tk = ('&token=' ~ m.share_token) if public else '' %}
         <a href="/reunions/{{ m.id }}/export?format=doc{{ tk }}">Word (.doc)</a>
-        <button onclick="window.print()">PDF ({{ _("imprimer") }})</button>
+        <a href="/reunions/{{ m.id }}/export?format=pdf{{ tk }}">PDF</a>
         <a href="/reunions/{{ m.id }}/export?format=txt{{ tk }}">{{ _("Texte") }} (.txt)</a>
         <a href="/reunions/{{ m.id }}/export?format=srt{{ tk }}">{{ _("Sous-titres") }} (.srt)</a>
         <a href="/reunions/{{ m.id }}/export?format=md{{ tk }}">Markdown</a>
@@ -64,10 +64,11 @@
       {% if m.audio_path %}
       <div class="player"><b style="font-weight:500">{{ _("Écouter le rapport") }}</b><audio controls preload="none" src="/reunions/{{ m.id }}/audio{{ '?token=' ~ m.share_token if public }}" data-audio></audio>
         {% if owner_mode %}<select data-voice style="width:auto">
-          <option value="female" {{ 'selected' if user.voice == 'female' }}>{{ _("Voix de femme") }}</option><option value="male" {{ 'selected' if user.voice == 'male' }}>{{ _("Voix d'homme") }}</option></select>{% endif %}
+          <option value="female" {{ 'selected' if user.voice == 'female' }}>{{ _("Voix féminine") }}</option><option value="male" {{ 'selected' if user.voice == 'male' }}>{{ _("Voix masculine") }}</option></select>{% endif %}
       </div>{% if settings.mock_providers %}<p class="muted" style="font-size:.82rem;margin:6px 0 0">{{ _("Mode démonstration : la voix réelle sera disponible quand les clés seront branchées.") }}</p>{% endif %}{% endif %}
       <div class="card report" style="margin-top:12px">
         <h3>{{ _("À retenir") }}</h3><ul>{% for p in rep.key_points %}<li>{{ p }}</li>{% endfor %}</ul>
+        {% if rep.topics %}<h3>{{ _("Sujets abordés") }}</h3><ol class="topics">{% for t in rep.topics %}<li><b>{{ t.title }}</b>{% if t.speakers %} <span class="muted">· {{ t.speakers|join(', ') }}</span>{% endif %}<p>{{ t.summary }}</p></li>{% endfor %}</ol>{% endif %}
         <h3>{{ _("Décisions") }}</h3><ul>{% for d in rep.decisions %}<li>{{ d }}</li>{% else %}<li class="muted">{{ _("Aucune décision claire.") }}</li>{% endfor %}</ul>
         {% if rep.open_questions %}<h3>{{ _("Points en suspens") }}</h3><ul>{% for q in rep.open_questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
       </div>

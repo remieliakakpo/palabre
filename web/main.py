@@ -88,9 +88,16 @@ def render(request: Request, template: str, status_code: int = 200, **ctx) -> HT
     lang = (user or {}).get("language") or request.session.get("lang") or "fr"
     extra = {"request": request, "user": user, "lang": lang, "_": i18n.translator(lang),
              "flash": request.session.pop("flash", None), "path": request.url.path}
+    if user and request.session.get("uid") == user["id"]:
+        snap = {k: user.get(k) for k in account._SNAP_FIELDS}
+        if request.session.get("u") != snap:  # garde la copie du cookie à jour (profil, forfait…)
+            account.remember(request, user)
     if user:
         extra["limits"] = account.limits(user)
         extra["usage"] = account.usage(user)
+        extra["open_actions"] = db.q1(
+            "SELECT COUNT(*) AS n FROM action_items a JOIN meetings m ON m.id=a.meeting_id "
+            "WHERE m.user_id=? AND m.archived=0 AND a.done=0", (user["id"],))["n"]
     return templates.TemplateResponse(request, template, {**extra, **ctx}, status_code=status_code)
 
 
@@ -121,6 +128,15 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(account.QuotaError)
 async def quota_error(request: Request, exc: account.QuotaError):
+    user = account.current_user(request)
+    if user and account.limits(user).get("locked"):
+        blocked = user.get("free_blocked")
+        msg = ("Un compte gratuit existe déjà sur cet appareil : choisissez un forfait payant pour continuer."
+               if blocked else "Activez d'abord votre forfait gratuit avec le code reçu par WhatsApp ou par e-mail.")
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": msg, "verify": not blocked, "upgrade": bool(blocked)}, status_code=402)
+        flash(request, msg, "warn")
+        return RedirectResponse("/tarifs" if blocked else "/verifier", status_code=303)
     msg = ("Vous avez utilisé toutes les réunions de votre forfait ce mois-ci." if exc.what == "meetings"
            else "Vous avez utilisé tous vos crédits IA ce mois-ci.")
     if request.url.path.startswith("/api/"):

@@ -2,7 +2,6 @@
 {% set title = "Assistant IA" %}
 {% block topbar %}<div class="crumbs">{{ _("Assistant IA") }} ›</div><h1>{{ current.title if current else _("Nouveau chat") }}</h1>{% endblock %}
 {% block content %}
-<nav class="tabs"><a href="/chat" class="on">{{ _("Conversations") }}</a><a href="/invites">{{ _("Invites enregistrées") }}</a></nav>
 <div class="chat">
   <div class="stack">
     <form method="get" class="row"><input type="search" name="q" value="{{ q }}" placeholder="{{ _('Rechercher…') }}" class="grow" style="width:auto"><a class="btn primary sm" href="/chat">{{ icon("plus") }} {{ _("Nouveau") }}</a></form>
@@ -13,7 +12,10 @@
     <div class="row" style="margin-bottom:8px" data-chat-meetings>
       <b>{{ _("Réunions") }} :</b>{% for s in selected %}<span class="pill tag" data-sel="{{ s.id }}">{{ s.title }} · {{ s.started_at|date('%d/%m') }}</span>{% else %}<span class="muted">{{ _("aucune pour l'instant") }}</span>{% endfor %}
       <button class="btn sm" data-open="dlg-pick">{{ icon("plus") }} {{ _("Ajouter des réunions") }}</button>
-      {% if current %}<button class="icon-btn" style="margin-left:auto" data-chat-delete title="{{ _('Supprimer la conversation') }}" aria-label="{{ _('Supprimer la conversation') }}">{{ icon("trash") }}</button>{% endif %}
+      {% if current and messages %}<div class="menu" data-menu style="margin-left:auto"><button class="btn sm" data-toggle>{{ icon("download") }} {{ _("Exporter la discussion") }}</button>
+        <div class="pop"><a href="/chat/{{ current.id }}/export?format=pdf">PDF</a><a href="/chat/{{ current.id }}/export?format=doc">Word (.doc)</a>
+          <a href="/chat/{{ current.id }}/export?format=txt">{{ _("Texte") }} (.txt)</a><a href="/chat/{{ current.id }}/export?format=md">Markdown</a></div></div>{% endif %}
+      {% if current %}<button class="icon-btn" style="{{ '' if messages else 'margin-left:auto' }}" data-chat-delete title="{{ _('Supprimer la conversation') }}" aria-label="{{ _('Supprimer la conversation') }}">{{ icon("trash") }}</button>{% endif %}
     </div>
     <div class="msgs" data-msgs>
       {% for msg in messages %}<div class="bubble {{ msg.role }}">{% if msg.role == 'assistant' %}<div class="prose">{{ msg.content|md|safe }}</div>{% else %}{{ msg.content }}{% endif %}</div>

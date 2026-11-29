@@ -17,7 +17,9 @@ log = logging.getLogger("plateforme.automations")
 
 # ------------------------------------------------------------------ courriel
 
-def send_mail(to: list[str] | str, subject: str, body: str, html: str | None = None) -> None:
+def send_mail(to: list[str] | str, subject: str, body: str, html: str | None = None,
+              attachments: list[tuple[str, bytes, str]] | None = None) -> None:
+    """attachments : liste de (nom du fichier, contenu, type MIME)."""
     recipients = [to] if isinstance(to, str) else [t for t in to if t]
     if not recipients:
         return
@@ -25,7 +27,9 @@ def send_mail(to: list[str] | str, subject: str, body: str, html: str | None = N
         # Sans serveur d'envoi, les courriels sont déposés dans data/outbox (visible en développement).
         out = settings.data_dir / "outbox"
         out.mkdir(parents=True, exist_ok=True)
-        (out / f"{time.time():.3f}.txt").write_text(f"To: {', '.join(recipients)}\nSubject: {subject}\n\n{body}",
+        names = ", ".join(a[0] for a in attachments or [])
+        (out / f"{time.time():.3f}.txt").write_text(f"To: {', '.join(recipients)}\nSubject: {subject}\n"
+                                                    + (f"Attachments: {names}\n" if names else "") + f"\n{body}",
                                                     encoding="utf-8")
         return
     msg = EmailMessage()
@@ -33,6 +37,9 @@ def send_mail(to: list[str] | str, subject: str, body: str, html: str | None = N
     msg.set_content(body)
     if html:
         msg.add_alternative(html, subtype="html")
+    for name, data, mime in attachments or []:
+        main, sub = mime.split("/", 1)
+        msg.add_attachment(data, maintype=main, subtype=sub, filename=name)
     with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
         smtp.starttls()
         if settings.smtp_user:
@@ -45,6 +52,11 @@ def report_markdown(meeting: dict) -> str:
     en = rep.get("language") == "en"
     lines = [f"# {meeting['title']}", ""]
     lines += [f"## {'Key points' if en else 'À retenir'}", *[f"- {p}" for p in rep.get("key_points", [])], ""]
+    if rep.get("topics"):
+        lines += [f"## {'Topics discussed' if en else 'Sujets abordés'}", ""]
+        for i, t in enumerate(rep["topics"], 1):
+            who = f" ({', '.join(t.get('speakers') or [])})" if t.get("speakers") else ""
+            lines += [f"### {i}. {t['title']}{who}", t["summary"], ""]
     lines += [f"## {'Decisions' if en else 'Décisions'}", *([f"- {d}" for d in rep.get("decisions", [])] or ["- —"]), ""]
     lines += [f"## {'Action items' if en else 'Actions'}",
               *([f"- **{a['owner']}** : {a['task']} ({a['due']})" for a in rep.get("actions", [])] or ["- —"])]
@@ -193,7 +205,7 @@ def run_workflow(wf: dict, meeting: dict, force: bool = False) -> tuple[str, str
 
 
 def send_whatsapp_report(meeting: dict, phone: str | None) -> None:
-    from bot_whatsapp.report import Action, Report
+    from bot_whatsapp.report import Action, Report, Topic
     from bot_whatsapp.texts import format_report
     from bot_whatsapp.whatsapp import WhatsAppClient
 
@@ -202,7 +214,8 @@ def send_whatsapp_report(meeting: dict, phone: str | None) -> None:
     rep = db.jload(meeting["report_json"], {})
     if not rep:
         raise ValueError("Le rapport n'est pas encore prêt.")
-    r = Report(**{**rep, "actions": [Action(**a) for a in rep.get("actions", [])]})
+    r = Report(**{**rep, "actions": [Action(**a) for a in rep.get("actions", [])],
+                  "topics": [Topic(**t) for t in rep.get("topics", [])]})
     text = format_report(r) + f"\n\n🔗 {settings.base_url}/reunions/{meeting['id']}"
     if settings.mock_providers or not settings.whatsapp_token:
         log.info("[simulation WhatsApp → %s] %s", phone, text[:120])
@@ -214,8 +227,57 @@ def send_whatsapp_report(meeting: dict, phone: str | None) -> None:
         wa.send_voice(phone, ogg)
 
 
+def email_report(meeting: dict, recipients: list[str]) -> None:
+    """Rapport par e-mail : le résumé dans le message, le rapport complet en PDF joint."""
+    from . import exports
+    rep = db.jload(meeting.get("report_json"), {})
+    if not rep or not recipients:
+        return
+    en = rep.get("language") == "en"
+    link = f"{settings.base_url}/reunions/{meeting['id']}"
+    body = report_markdown(meeting).replace("**", "")
+    esc = lambda t: (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))  # noqa: E731
+    li = lambda items: "".join(f"<li>{esc(x)}</li>" for x in items)  # noqa: E731
+    topics = "".join(f"<p><b>{esc(t['title'])}</b><br>{esc(t['summary'])}</p>" for t in rep.get("topics", []))
+    acts = "".join(f"<li><b>{esc(a['owner'])}</b> : {esc(a['task'])} ({esc(a['due'])})</li>" for a in rep.get("actions", []))
+    html = (f"<div style='font-family:Arial,sans-serif;color:#1c1e2e;max-width:620px'>"
+            f"<h2 style='color:#33389A;font-family:Montserrat,Arial,sans-serif'>{esc(meeting['title'])}</h2>"
+            f"<h3>{'Key points' if en else 'À retenir'}</h3><ul>{li(rep.get('key_points', []))}</ul>"
+            + (f"<h3>{'Topics discussed' if en else 'Sujets abordés'}</h3>{topics}" if topics else "")
+            + (f"<h3>{'Decisions' if en else 'Décisions'}</h3><ul>{li(rep['decisions'])}</ul>" if rep.get("decisions") else "")
+            + (f"<h3>{'Action items' if en else 'Actions à suivre'}</h3><ul>{acts}</ul>" if acts else "")
+            + f"<p><a href='{link}' style='background:#33389A;color:#fff;padding:10px 16px;border-radius:6px;"
+              f"text-decoration:none'>{'Open the meeting' if en else 'Ouvrir la réunion'}</a></p>"
+              f"<p style='color:#6e7287;font-size:12px'>{'Full report attached (PDF).' if en else 'Rapport complet en pièce jointe (PDF).'}</p></div>")
+    segs = db.q("SELECT * FROM segments WHERE meeting_id=? ORDER BY start_s, id", (meeting["id"],))
+    safe = "".join(c for c in meeting["title"] if c.isalnum() or c in " -_")[:60].strip() or "rapport"
+    pdf = exports.meeting_pdf(meeting, segs)
+    send_mail(recipients, f"{'Report' if en else 'Compte rendu'} : {meeting['title']}", body, html,
+              attachments=[(f"{safe}.pdf", pdf, "application/pdf")])
+
+
+def _auto_send(meeting: dict) -> None:
+    """Envois automatiques choisis dans les paramètres : e-mail (activé par défaut) et WhatsApp."""
+    user = db.q1("SELECT * FROM users WHERE id=?", (meeting["user_id"],))
+    if not user:
+        return
+    prefs = db.jload(user["settings_json"], {})
+    if prefs.get("email_report", True):
+        extra = [e.strip() for e in (prefs.get("email_report_to") or "").replace(";", ",").split(",") if "@" in e]
+        try:
+            email_report(meeting, [user["email"], *extra])
+        except Exception:  # noqa: BLE001 — un envoi raté ne bloque pas la réunion
+            log.exception("Envoi du rapport par e-mail en échec (réunion %s)", meeting["id"])
+    if prefs.get("whatsapp_auto") and user["phone"] and meeting.get("platform") != "whatsapp":
+        try:
+            send_whatsapp_report(meeting, user["phone"])
+        except Exception:  # noqa: BLE001
+            log.exception("Envoi WhatsApp automatique en échec (réunion %s)", meeting["id"])
+
+
 def on_meeting_ready(meeting_id: int) -> None:
     meeting = db.q1("SELECT * FROM meetings WHERE id=?", (meeting_id,))
+    _auto_send(meeting)
     # 1. Rangement automatique dans les espaces
     for sp in db.q("SELECT * FROM spaces WHERE owner_id=? AND auto_rule IS NOT NULL AND auto_rule != ''",
                    (meeting["user_id"],)):

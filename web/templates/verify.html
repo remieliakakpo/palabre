@@ -1,0 +1,30 @@
+{% extends "app.html" %}
+{% set title = "Activer le forfait gratuit" %}
+{% block content %}
+<div class="verify">
+{% if user.free_blocked %}
+  <section class="card"><h2 style="margin-top:0">{{ _("Un compte gratuit existe déjà sur cet appareil") }}</h2>
+    <p>{{ _("Le forfait gratuit est limité à un compte par personne et par appareil. Votre compte est bien créé : choisissez un forfait payant pour l'utiliser, par Mobile Money ou par carte.") }}</p>
+    <div class="row"><a class="btn primary" href="/tarifs">{{ _("Voir les forfaits") }}</a><a class="btn" href="/aide">{{ _("Une erreur ? Contactez-nous") }}</a></div></section>
+{% else %}
+  <section class="card">
+    <span class="kicker">{{ icon("shield") }} {{ _("Dernière étape") }}</span>
+    <h2>{{ _("Activez votre forfait gratuit") }}</h2>
+    <p class="muted">{{ _("Pour éviter les abus, chaque personne a droit à un seul forfait gratuit. Recevez un code à 6 chiffres sur WhatsApp, ou par e-mail si vous n'avez pas WhatsApp.") }}</p>
+    <div class="seg" style="margin:8px 0 4px"><a class="{{ 'on' if canal == 'whatsapp' }}" href="?canal=whatsapp">{{ icon("whatsapp") }} WhatsApp</a><a class="{{ 'on' if canal == 'email' }}" href="?canal=email">{{ icon("mail") }} {{ _("E-mail") }}</a></div>
+    <form method="post" action="/verifier/envoyer" class="stack"><input type="hidden" name="channel" value="{{ canal }}">
+      {% if canal == 'whatsapp' %}<label>{{ _("Votre numéro WhatsApp, avec l'indicatif du pays") }}</label>
+        <div class="row"><input type="tel" name="phone" required inputmode="tel" placeholder="225 07 00 00 00 00" value="{{ (pending.target if pending and pending.channel == 'whatsapp') or user.phone or '' }}" class="grow" style="width:auto"><button class="btn {{ '' if pending else 'primary' }}">{{ _("Renvoyer le code") if pending else _("Recevoir le code") }}</button></div>
+      {% else %}<p style="margin:6px 0 0">{{ _("Le code sera envoyé à") }} <b>{{ user.email }}</b></p>
+        <div><button class="btn {{ '' if pending else 'primary' }}">{{ _("Renvoyer le code") if pending else _("Recevoir le code") }}</button></div>{% endif %}
+    </form>
+    {% if pending %}<form method="post" action="/verifier/code" class="stack" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+      <label>{{ _("Code reçu") }} ({{ _("sur WhatsApp") if pending.channel == 'whatsapp' else _("par e-mail") }})</label>
+      <div class="row"><input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]{6,7}" placeholder="123456" class="code-input" autofocus>
+        <button class="btn primary">{{ _("Activer") }}</button></div>
+      <small class="muted">{{ _("Le code expire au bout de 10 minutes.") }}</small></form>{% endif %}
+  </section>
+  <p class="muted" style="font-size:.88rem">{{ _("Vous préférez un forfait payant ? Il ne demande pas de code.") }} <a href="/tarifs">{{ _("Voir les forfaits") }}</a> · <a href="/accueil">{{ _("Plus tard") }}</a></p>
+{% endif %}
+</div>
+{% endblock %}

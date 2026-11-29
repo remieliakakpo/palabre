@@ -182,6 +182,9 @@ async def recall_webhook(request: Request, background: BackgroundTasks):
     bot_id = ((data.get("data") or {}).get("bot") or {}).get("id")
     if bot_id and event in ("bot.done", "recording.done", "transcript.done"):
         background.add_task(recall.on_bot_done, bot_id)
+    elif bot_id and event in ("bot.joining_call", "bot.in_waiting_room", "bot.in_call_recording"):
+        # Réunion programmée dans l'Agenda : elle passe « en direct » quand le robot arrive.
+        db.ex("UPDATE meetings SET status='live', started_at=? WHERE bot_id=? AND status='scheduled'", (db.now(), bot_id))
     elif bot_id and event in ("bot.fatal",):
         db.ex("UPDATE meetings SET status='error', error=? WHERE bot_id=?",
               ("Le robot n'a pas pu rejoindre la réunion.", bot_id))

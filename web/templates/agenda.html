@@ -1,0 +1,40 @@
+{% extends "app.html" %}
+{% set title = "Agenda" %}
+{% block content %}
+<div class="dash">
+  <div class="stack">
+    <section class="card"><h2 style="margin-top:0">{{ _("Réunions prévues") }}</h2>
+      {% for m in items %}<div class="dline"><span class="t">{{ m.scheduled_at|date('%d/%m %H:%M') }}</span>
+        <span class="grow" style="min-width:0"><b>{{ m.title }}</b><small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.meeting_url }}</small></span>
+        {% if m.scheduled_at < now %}<span class="pill live">{{ _("En cours") }}</span>{% else %}<span class="pill">{{ _("Robot programmé") }}</span>{% endif %}
+        <form method="post" action="/agenda/{{ m.id }}/annuler" data-confirm="{{ _('Retirer cette réunion de l\'agenda ?') }}"><button class="icon-btn" title="{{ _('Annuler') }}" aria-label="{{ _('Annuler') }}">{{ icon("x") }}</button></form></div>
+      {% else %}<p class="muted">{{ _("Aucune réunion prévue. Ajoutez le lien de votre prochaine visio : le robot la rejoindra tout seul à l'heure dite.") }}</p>{% endfor %}
+    </section>
+    {% if past %}<section class="card"><h2 style="margin-top:0">{{ _("Déjà passées") }}</h2>
+      {% for m in past %}<a class="dline" href="/reunions/{{ m.id }}"><span class="t">{{ m.scheduled_at|date('%d/%m %H:%M') }}</span><span class="grow">{{ m.title }}</span></a>{% endfor %}</section>{% endif %}
+  </div>
+  <div class="stack">
+    <form class="card" method="post" action="/agenda" data-agenda><h2 style="margin-top:0">{{ _("Programmer le robot") }}</h2>
+      <label>{{ _("Lien de la réunion") }}</label><input type="url" name="meeting_url" required placeholder="https://zoom.us/j/…">
+      <label>{{ _("Titre") }}</label><input type="text" name="title" placeholder="{{ _('Ex. : Comité de direction') }}">
+      <label>{{ _("Date et heure") }}</label><input type="datetime-local" name="when" required>
+      <input type="hidden" name="when_ts">
+      <label>{{ _("Langue parlée") }}</label><select name="language"><option value="auto">{{ _("Détection automatique") }}</option><option value="fr">Français</option><option value="en">English</option></select>
+      <p class="muted" style="font-size:.85rem">{{ _("Google Meet, Zoom, Microsoft Teams et Webex. Prévenez les participants que la réunion est enregistrée.") }}</p>
+      <button class="btn primary">{{ _("Programmer") }}</button>
+    </form>
+    <section class="card"><h2 style="margin-top:0">{{ _("Relier votre agenda") }}</h2>
+      <p class="muted">{{ _("Bientôt : reliez Google Agenda ou Outlook, et le robot rejoindra automatiquement toutes vos visios prévues.") }}</p>
+      <div class="row"><span class="btn sm" aria-disabled="true" style="opacity:.6">Google Agenda</span><span class="btn sm" aria-disabled="true" style="opacity:.6">Outlook</span></div></section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.querySelector("[data-agenda]").addEventListener("submit", function (e) {
+  var f = e.target, v = f.when.value;
+  f.when_ts.value = v ? String(new Date(v).getTime()) : "";
+});
+(function () { var i = document.querySelector("[data-agenda] [name=when]"); var d = new Date(Date.now() + 3600e3);
+  d.setMinutes(0, 0, 0); i.min = new Date(Date.now() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+  if (!i.value) i.value = new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16); })();
+</script>{% endblock %}

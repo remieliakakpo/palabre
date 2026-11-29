@@ -9,6 +9,8 @@ import logging
 import tempfile
 from pathlib import Path
 
+import time
+
 import httpx
 
 from . import db, engine
@@ -40,21 +42,27 @@ def platform_of(url: str) -> str:
     return "bot"
 
 
-def send_bot(meeting_id: int, meeting_url: str, bot_name: str) -> str:
+def send_bot(meeting_id: int, meeting_url: str, bot_name: str, join_at: float | None = None) -> str:
+    """join_at (horodatage) : le robot est programmé et rejoint la réunion tout seul à l'heure prévue."""
     if settings.mock_providers or not settings.recall_api_key:
         bot_id = f"simulation-{meeting_id}"
         db.ex("UPDATE meetings SET bot_id=? WHERE id=?", (bot_id, meeting_id))
+        if settings.mock_providers and join_at:
+            return bot_id  # en simulation, la réunion prévue attend dans l'Agenda
         if settings.mock_providers:
             # En simulation, on « termine » tout de suite avec la transcription d'exemple.
             engine.submit(_mock_done, meeting_id)
             return bot_id
         raise RecallError("Le robot de réunion n'est pas encore configuré (clé RECALL_API_KEY manquante).")
-    r = httpx.post(f"{_base()}/bot/", headers=_headers(), timeout=30, json={
+    payload = {
         "meeting_url": meeting_url,
         "bot_name": bot_name[:100],
         "recording_config": {"transcript": {"provider": {"meeting_captions": {}}}},
         "metadata": {"meeting_id": str(meeting_id)},
-    })
+    }
+    if join_at:
+        payload["join_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(join_at))
+    r = httpx.post(f"{_base()}/bot/", headers=_headers(), timeout=30, json=payload)
     if r.status_code >= 300:
         raise RecallError(f"Le robot n'a pas pu être envoyé ({r.status_code}) : {r.text[:200]}")
     bot_id = r.json()["id"]
@@ -105,3 +113,10 @@ def on_bot_done(bot_id: str) -> None:
         for chunk in resp.iter_bytes():
             fh.write(chunk)
     engine.process_upload(m["id"], dst)
+
+
+def cancel_bot(bot_id: str | None) -> None:
+    """Annule un robot programmé (Agenda)."""
+    if not bot_id or bot_id.startswith("simulation-") or not settings.recall_api_key:
+        return
+    httpx.delete(f"{_base()}/bot/{bot_id}/", headers=_headers(), timeout=30)

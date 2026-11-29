@@ -50,6 +50,11 @@ class Settings(BotSettings):
     # Quotas du forfait gratuit (par mois)
     free_meetings: int = field(default_factory=lambda: int(_env("FREE_MEETINGS_PER_MONTH", "10")))
     free_ai_credits: int = field(default_factory=lambda: int(_env("FREE_AI_CREDITS_PER_MONTH", "5")))
+    # Code d'activation du forfait gratuit par WhatsApp : modèle de message « authentification » validé par Meta
+    # (nom du modèle, langue). Sans modèle, le code part en message simple (ne marche que si la personne a
+    # écrit au numéro dans les dernières 24 h).
+    whatsapp_otp_template: str = field(default_factory=lambda: _env("WHATSAPP_OTP_TEMPLATE"))
+    whatsapp_otp_lang: str = field(default_factory=lambda: _env("WHATSAPP_OTP_LANG", "fr"))
 
     @property
     def mock_payments(self) -> bool:

@@ -1,4 +1,4 @@
 <header class="pub-head"><a class="logo" href="/"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
-  <nav><a href="/#fonctions">{{ _("Fonctionnalités") }}</a><a href="/tarifs">{{ _("Tarifs") }}</a><a href="/aide">{{ _("Aide") }}</a>
+  <nav><a href="/#comment">{{ _("Comment ça marche") }}</a><a href="/tarifs">{{ _("Tarifs") }}</a><a href="/aide">{{ _("Aide") }}</a>
     <a href="/lang/{{ 'en' if lang == 'fr' else 'fr' }}">{{ 'EN' if lang == 'fr' else 'FR' }}</a>
     {% if user %}<a class="btn primary" href="/reunions">{{ _("Mon espace") }}</a>{% else %}<a href="/connexion">{{ _("Se connecter") }}</a><a class="btn primary" href="/inscription">{{ _("Essayer gratuitement") }}</a>{% endif %}</nav></header>

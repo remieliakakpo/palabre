@@ -1,0 +1,39 @@
+{% extends "app.html" %}
+{% set title = "Accueil" %}
+{% block topbar %}<h1>{{ _("Bonjour") }} {{ user.name.split(' ')[0] }}</h1>{% endblock %}
+{% block content %}
+{% if request.query_params.get('bienvenue') %}<div class="card" style="margin-bottom:12px;border-color:var(--brand)"><b>{{ _("Bienvenue sur Palabre.") }}</b>
+  <span class="muted">{{ _("Enregistrez votre première réunion, importez un fichier, ou programmez le robot pour votre prochaine visio.") }}</span></div>{% endif %}
+<div class="quick">
+  <a class="card quick-a" href="/enregistrer">{{ icon("mic") }}<b>{{ _("Enregistrer maintenant") }}</b><span class="muted">{{ _("Une réunion en salle ou un appel") }}</span></a>
+  <button class="card quick-a" data-open="dlg-upload">{{ icon("upload") }}<b>{{ _("Importer un fichier") }}</b><span class="muted">{{ _("Audio, vidéo ou transcription") }}</span></button>
+  <button class="card quick-a" data-open="dlg-bot">{{ icon("video") }}<b>{{ _("Envoyer le robot") }}</b><span class="muted">{{ _("Dans une visio en cours") }}</span></button>
+  <a class="card quick-a" href="/agenda">{{ icon("calendar") }}<b>{{ _("Programmer le robot") }}</b><span class="muted">{{ _("Pour une réunion à venir") }}</span></a>
+</div>
+<div class="dash">
+  <div class="stack">
+    <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">{{ _("Aujourd'hui et à venir") }}</h2><a class="btn sm ghost" href="/agenda">{{ _("Agenda") }}</a></div>
+      {% for m in today %}<a class="dline" href="/reunions/{{ m.id }}"><span class="t">{{ m.started_at|date('%H:%M') }}</span><span class="grow">{{ m.title }}</span>
+        {% if m.status == 'live' %}<span class="pill live">{{ _("En direct") }}</span>{% elif m.status == 'processing' %}<span class="pill wait">{{ _("Traitement…") }}</span>{% else %}<span class="pill">{{ _("Prêt") }}</span>{% endif %}</a>{% endfor %}
+      {% for m in upcoming %}<div class="dline"><span class="t">{{ m.scheduled_at|date('%d/%m %H:%M') }}</span><span class="grow">{{ m.title }}</span><span class="pill">{{ _("Robot programmé") }}</span></div>{% endfor %}
+      {% if not today and not upcoming %}<p class="muted">{{ _("Aucune réunion aujourd'hui. Programmez le robot pour vos prochaines visios depuis l'Agenda.") }}</p>{% endif %}
+    </section>
+    <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">{{ _("Derniers comptes rendus") }}</h2><a class="btn sm ghost" href="/reunions">{{ _("Tout voir") }}</a></div>
+      {% for m in recent %}<div class="dline tall"><span class="t">{{ m.started_at|date('%d/%m') }}</span>
+        <a class="grow" style="min-width:0;color:inherit;text-decoration:none" href="/reunions/{{ m.id }}"><b>{{ m.title }}</b>{% if m.report and m.report.key_points %}<small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.report.key_points[0] }}</small>{% endif %}</a>
+        <span class="dl-links"><a class="pill" href="/reunions/{{ m.id }}/export?format=doc">Word</a><a class="pill" href="/reunions/{{ m.id }}/export?format=pdf">PDF</a></span></div>
+      {% else %}<p class="muted">{{ _("Vos comptes rendus apparaîtront ici après votre première réunion.") }}</p>{% endfor %}
+    </section>
+  </div>
+  <div class="stack">
+    <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">{{ _("Actions à suivre") }}</h2><a class="btn sm ghost" href="/actions">{{ _("Tout voir") }}</a></div>
+      {% for a in actions %}<a class="dline tall" href="/reunions/{{ a.meeting_id }}"><span class="grow" style="min-width:0"><b>{{ a.owner }}</b> : {{ a.task }}<small class="muted" style="display:block">{{ a.due }} · {{ a.title }}</small></span></a>
+      {% else %}<p class="muted">{{ _("Rien en attente.") }}</p>{% endfor %}
+    </section>
+    <section class="card"><h2 style="margin:0 0 8px">{{ _("Ces 7 derniers jours") }}</h2>
+      <div class="row" style="gap:28px"><div><div class="stat">{{ week.n }}</div><small class="muted">{{ _("réunions transcrites") }}</small></div>
+        <div><div class="stat">{{ week.s|minutes }}</div><small class="muted">{{ _("de réunions") }}</small></div></div>
+      <a class="btn sm ghost" style="margin-top:8px" href="/rapports">{{ _("Statistiques") }}</a></section>
+  </div>
+</div>
+{% endblock %}

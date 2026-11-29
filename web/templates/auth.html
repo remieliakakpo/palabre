@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Connexion") if mode == 'login' else _("Inscription") }} · {{ settings.brand_name }}{% endblock %}
+{% block scripts %}{% if mode != 'login' %}<script src="/static/device.js"></script>{% endif %}{% endblock %}
 {% block body %}
 {% include "_pub.html" %}
 <div class="auth card">
@@ -12,8 +13,8 @@
     <button class="btn primary" style="width:100%;justify-content:center;margin-top:14px">{{ _("Se connecter") }}</button></form>
   <p class="muted">{{ _("Pas encore de compte ?") }} <a href="/inscription">{{ _("Inscrivez-vous gratuitement") }}</a></p>
   {% else %}
-  <h1>{{ _("Créer votre compte") }}</h1><p class="muted">{{ _("10 réunions et 5 crédits IA offerts chaque mois.") }}</p>
-  <form method="post" action="/inscription"><input type="hidden" name="ref" value="{{ ref }}">
+  <h1>{{ _("Créer votre compte") }}</h1><p class="muted">{{ _("{m} réunions et {c} crédits IA offerts chaque mois, après activation par un code reçu sur WhatsApp ou par e-mail.", m=settings.free_meetings, c=settings.free_ai_credits) }}</p>
+  <form method="post" action="/inscription"><input type="hidden" name="ref" value="{{ ref }}"><input type="hidden" name="fp">
     <label>{{ _("Nom complet") }}</label><input type="text" name="name" value="{{ name or '' }}" required autocomplete="name">
     <label>{{ _("Adresse e-mail professionnelle") }}</label><input type="email" name="email" value="{{ email or '' }}" required autocomplete="email">
     <label>{{ _("Mot de passe (8 caractères minimum)") }}</label><input type="password" name="password" required minlength="8" autocomplete="new-password">

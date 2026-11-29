@@ -92,6 +92,10 @@ CREATE TABLE IF NOT EXISTS spaces (
 );
 CREATE TABLE IF NOT EXISTS space_members (space_id INTEGER, email TEXT, PRIMARY KEY(space_id, email));
 CREATE TABLE IF NOT EXISTS space_meetings (space_id INTEGER, meeting_id INTEGER, PRIMARY KEY(space_id, meeting_id));
+CREATE TABLE IF NOT EXISTS verification_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, channel TEXT, target TEXT, code_hash TEXT,
+  expires_at REAL, attempts INTEGER DEFAULT 0, created_at REAL
+);
 CREATE TABLE IF NOT EXISTS chats (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, title TEXT, meeting_ids TEXT, created_at REAL
 );
@@ -159,9 +163,33 @@ def conn() -> sqlite3.Connection:
         with _init_lock:
             if path not in _initialized:
                 c.executescript(SCHEMA)
+                _migrate(c)
                 c.commit()
                 _initialized.add(path)
     return c
+
+
+# Colonnes ajoutées après la première version : ajoutées aux bases existantes au démarrage.
+MIGRATIONS = [
+    ("meetings", "scheduled_at", "REAL"),          # Agenda : heure prévue d'arrivée du robot
+    ("users", "verified_at", "REAL"),              # forfait gratuit activé par un code (WhatsApp ou e-mail)
+    ("users", "verify_channel", "TEXT"),           # whatsapp | email
+    ("users", "verify_target", "TEXT"),            # numéro ou adresse vérifiés
+    ("users", "device_fp", "TEXT"),                # empreinte de l'appareil (navigateur, écran, réglages)
+    ("users", "device_id", "TEXT"),                # identifiant gardé dans le navigateur
+    ("users", "signup_ip", "TEXT"),
+    ("users", "free_blocked", "INTEGER DEFAULT 0"),  # 1 = forfait gratuit refusé (déjà utilisé ailleurs)
+]
+
+
+def _migrate(c: sqlite3.Connection) -> None:
+    for table, column, ddl in MIGRATIONS:
+        cols = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+        if column not in cols:
+            c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+            if (table, column) == ("users", "verified_at"):
+                # Les comptes créés avant la vérification gardent leur forfait gratuit.
+                c.execute("UPDATE users SET verified_at=COALESCE(created_at, 0)")
 
 
 def q(sql: str, params: tuple | list = ()) -> list[dict]:

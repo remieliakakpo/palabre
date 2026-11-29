@@ -10,6 +10,13 @@ from .config import Settings
 
 
 @dataclass
+class Topic:
+    title: str
+    summary: str
+    speakers: list[str] = field(default_factory=list)
+
+
+@dataclass
 class Action:
     owner: str
     task: str
@@ -26,6 +33,7 @@ class Report:
     open_questions: list[str]
     audio_script: str
     extra: dict = field(default_factory=dict)
+    topics: list[Topic] = field(default_factory=list)
 
 
 class ReportError(RuntimeError):
@@ -52,10 +60,23 @@ SCHEMA = {
                 "additionalProperties": False,
             },
         },
+        "topics": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "summary": {"type": "string"},
+                    "speakers": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["title", "summary", "speakers"],
+                "additionalProperties": False,
+            },
+        },
         "open_questions": {"type": "array", "items": {"type": "string"}},
         "audio_script": {"type": "string"},
     },
-    "required": ["language", "title", "key_points", "decisions", "actions",
+    "required": ["language", "title", "key_points", "topics", "decisions", "actions",
                  "open_questions", "audio_script"],
     "additionalProperties": False,
 }
@@ -70,6 +91,9 @@ Règles :
   manque, écris "non précisé" (ou "not specified" en anglais).
 - title : 3 à 8 mots qui disent de quoi il s'agit.
 - key_points : 3 à 5 phrases courtes, l'essentiel à retenir, du plus important au moins important.
+- topics : un élément par sujet abordé, dans l'ordre de la réunion. title = le sujet en quelques mots,
+  summary = 2 à 4 phrases qui disent ce qui a été dit, par qui (nomme les intervenants), et la conclusion,
+  speakers = les noms des personnes qui ont parlé de ce sujet.
 - decisions : uniquement ce qui a été clairement décidé. Liste vide s'il n'y en a pas.
 - actions : qui fait quoi, pour quand. owner = le nom tel qu'il est prononcé.
 - open_questions : questions sans réponse, points à trancher, informations attendues.
@@ -83,28 +107,47 @@ Règles :
 def _mock(language: str) -> Report:
     if language == "en":
         return Report(
-            language="en", title="Site meeting: slab pouring",
-            key_points=["Cement arrives Thursday morning.", "Slab will be poured on Friday.",
-                        "Electrical budget still unknown."],
-            decisions=["Pour the slab on Friday."],
-            actions=[Action("Koffi", "Prepare the team", "Friday 7 am"),
-                     Action("Moussa", "Chase the electrician for a quote", "Before Wednesday")],
-            open_questions=["Electrical budget: quote not received yet."],
-            audio_script="Here is the summary of your site meeting. The cement arrives on Thursday morning, "
-                         "and the team decided to pour the slab on Friday. Koffi prepares the team for seven am. "
-                         "Moussa will chase the electrician before Wednesday.",
+            language="en", title="Management committee: Q3 and Dakar office",
+            key_points=["Revenue up 12% this quarter, margin slightly down because of transport.",
+                        "The Dakar office opens on March 1st.",
+                        "Two sales reps to hire in Dakar, budget still to approve."],
+            topics=[Topic("Quarterly results", "Fatou Diop reported revenue up 12%. The margin is slightly down "
+                          "because of transport costs; Jacques Kouassi asked for an analysis.", ["Fatou Diop", "Jacques Kouassi"]),
+                    Topic("Dakar office", "Serge Bamba confirmed the premises and the lease are ready. "
+                          "The committee set the opening for March 1st.", ["Serge Bamba", "Jacques Kouassi"]),
+                    Topic("Recruitment", "Aminata Traoré needs two sales reps in Dakar. The job offers go out on Friday; "
+                          "the budget will be decided at the next committee.", ["Aminata Traoré", "Jacques Kouassi"])],
+            decisions=["Open the Dakar office on March 1st.", "Publish the job offers on Friday."],
+            actions=[Action("Fatou Diop", "Analyse transport costs", "Before the 15th"),
+                     Action("Serge Bamba", "Sign the Dakar lease", "This week"),
+                     Action("Aminata Traoré", "Publish the two job offers", "Friday")],
+            open_questions=["Recruitment budget for Dakar: not yet approved."],
+            audio_script="Here is the summary of your management committee. Revenue is up twelve percent, "
+                         "but transport weighs on the margin. The Dakar office opens on March first, and "
+                         "two sales reps will be hired there. Next steps: Fatou analyses transport costs, "
+                         "Serge signs the lease this week, and Aminata publishes the offers on Friday.",
         )
     return Report(
-        language="fr", title="Réunion de chantier : coulage de la dalle",
-        key_points=["Le ciment arrive jeudi matin.", "La dalle sera coulée vendredi.",
-                    "Le budget de l'électricité reste inconnu, faute de devis."],
-        decisions=["Couler la dalle vendredi."],
-        actions=[Action("Koffi", "Préparer l'équipe", "Vendredi 7 h"),
-                 Action("Moussa", "Relancer l'électricien pour le devis", "Avant mercredi")],
-        open_questions=["Budget de l'électricité : devis pas encore reçu."],
-        audio_script="Voici le résumé de votre réunion de chantier. Le ciment arrive jeudi matin, "
-                     "et vous avez décidé de couler la dalle vendredi. Koffi prépare l'équipe pour sept heures. "
-                     "Il manque encore le devis de l'électricité : Moussa relance l'électricien avant mercredi.",
+        language="fr", title="Comité de direction : trimestre et bureau de Dakar",
+        key_points=["Le chiffre d'affaires progresse de 12 % ; la marge recule à cause du transport.",
+                    "Le bureau de Dakar ouvre le 1er mars.",
+                    "Deux commerciaux à recruter à Dakar, budget encore à valider."],
+        topics=[Topic("Résultats du trimestre", "Fatou Diop annonce un chiffre d'affaires en hausse de 12 %. "
+                      "La marge recule à cause des coûts de transport ; Jacques Kouassi demande une analyse "
+                      "pour le prochain comité.", ["Fatou Diop", "Jacques Kouassi"]),
+                Topic("Ouverture du bureau de Dakar", "Serge Bamba confirme que le local est trouvé et le bail prêt. "
+                      "Le comité fixe l'ouverture au 1er mars.", ["Serge Bamba", "Jacques Kouassi"]),
+                Topic("Recrutement", "Aminata Traoré a besoin de deux commerciaux à Dakar. Les offres seront publiées "
+                      "vendredi ; le budget sera tranché au prochain comité.", ["Aminata Traoré", "Jacques Kouassi"])],
+        decisions=["Ouvrir le bureau de Dakar le 1er mars.", "Publier les offres d'emploi dès vendredi."],
+        actions=[Action("Fatou Diop", "Analyser les coûts de transport", "Avant le 15"),
+                 Action("Serge Bamba", "Signer le bail de Dakar", "Cette semaine"),
+                 Action("Aminata Traoré", "Publier les deux offres d'emploi", "Vendredi")],
+        open_questions=["Budget du recrutement à Dakar : pas encore validé."],
+        audio_script="Voici le résumé de votre comité de direction. Le chiffre d'affaires progresse de douze pour cent, "
+                     "mais le transport pèse sur la marge. Le bureau de Dakar ouvrira le premier mars, et deux commerciaux "
+                     "y seront recrutés. Prochaines étapes : Fatou analyse les coûts de transport avant le quinze, "
+                     "Serge signe le bail cette semaine, et Aminata publie les offres vendredi.",
     )
 
 
@@ -157,4 +200,5 @@ def build_report(transcript: str, language: str, s: Settings) -> Report:
         actions=[Action(**a) for a in data["actions"]],
         open_questions=data["open_questions"],
         audio_script=data["audio_script"],
+        topics=[Topic(**t) for t in data.get("topics", [])],
     )

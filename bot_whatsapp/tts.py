@@ -1,4 +1,4 @@
-"""Synthèse vocale naturelle (voix d'homme ou de femme)."""
+"""Synthèse vocale naturelle (voix masculine ou féminine)."""
 from __future__ import annotations
 
 from pathlib import Path

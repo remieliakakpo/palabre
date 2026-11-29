@@ -65,17 +65,66 @@ def seed_prompts(uid: int) -> None:
     for group, title, prompt in [
         ("Ventes", "Qualification du prospect", "Résume les besoins, le budget, les décideurs et le calendrier du prospect."),
         ("Ventes", "Objections", "Liste les objections du client et propose une réponse à chacune."),
-        ("Gestion de projet", "Point d'avancement", "Pour chaque chantier : avancement, blocages, prochaines étapes, responsable."),
+        ("Direction", "Procès-verbal de comité", "Rédige le procès-verbal : sujets abordés, positions de chacun, décisions, responsables et échéances."),
+        ("Gestion de projet", "Point d'avancement", "Pour chaque projet ou lot : avancement, blocages, prochaines étapes, responsable."),
         ("Ressources humaines", "Synthèse d'entretien", "Synthétise l'entretien : parcours, points forts, points de vigilance, attentes."),
     ]:
         db.ex("INSERT INTO prompts (user_id, group_name, title, prompt, created_at) VALUES (?, ?, ?, ?, ?)",
               (uid, group, title, prompt, db.now()))
 
 
+# Champs du compte recopiés dans le cookie de session (signé). Sur un hébergement sans disque partagé
+# (Vercel), chaque requête peut tomber sur une instance qui ne connaît pas encore le compte : on le recrée
+# alors à partir du cookie, au lieu de renvoyer vers la page de connexion. Le mot de passe n'y figure pas.
+_SNAP_FIELDS = ("email", "name", "phone", "language", "voice", "plan", "plan_until", "api_token", "referral_code",
+                "bonus_meetings", "bonus_credits", "settings_json", "created_at",
+                "verified_at", "verify_channel", "verify_target", "device_fp", "device_id", "free_blocked")
+
+
+def remember(request: Request, user: dict) -> None:
+    """À appeler après une inscription, une connexion ou une modification du profil."""
+    request.session["uid"] = user["id"]
+    request.session["u"] = {k: user.get(k) for k in _SNAP_FIELDS}
+
+
+def _restore(snap: dict) -> dict | None:
+    email = (snap.get("email") or "").strip().lower()
+    if not email:
+        return None
+    row = db.q1("SELECT * FROM users WHERE email=?", (email,))
+    if row:
+        return row
+    values = {k: snap.get(k) for k in _SNAP_FIELDS}
+    values["email"] = email
+    values["name"] = values.get("name") or email.split("@")[0]
+    for unique in ("api_token", "referral_code"):  # évite un conflit avec un autre compte de cette instance
+        if values.get(unique) and db.q1(f"SELECT 1 FROM users WHERE {unique}=?", (values[unique],)):
+            values[unique] = secrets.token_urlsafe(24 if unique == "api_token" else 6)
+    if "verified_at" not in snap:  # cookie d'avant la vérification : compte ancien, déjà actif
+        values["verified_at"] = values.get("created_at") or db.now()
+    values["password_hash"] = "restaure$$"  # aucun mot de passe ne correspond : la session seule fait foi
+    cols = list(values)
+    uid = db.ex(f"INSERT INTO users ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                tuple(values[c] for c in cols))
+    seed_prompts(uid)
+    return db.q1("SELECT * FROM users WHERE id=?", (uid,))
+
+
 def current_user(request: Request) -> dict | None:
     uid = request.session.get("uid")
+    snap = request.session.get("u") or {}
     if uid:
-        return db.q1("SELECT * FROM users WHERE id=?", (uid,))
+        row = db.q1("SELECT * FROM users WHERE id=?", (uid,))
+        # On vérifie l'adresse : sur une autre instance, ce numéro peut appartenir à quelqu'un d'autre.
+        if row and (not snap or row["email"] == snap.get("email")):
+            if not snap:
+                remember(request, row)
+            return row
+    if snap:
+        row = _restore(snap)
+        if row:
+            request.session["uid"] = row["id"]
+            return row
     auth = request.headers.get("authorization", "")
     if auth.lower().startswith("bearer "):  # extension navigateur
         return db.q1("SELECT * FROM users WHERE api_token=?", (auth[7:].strip(),))
@@ -93,6 +142,9 @@ def require_user(request: Request) -> dict:
 
 def limits(user: dict) -> dict:
     plan = billing.effective_plan(user)
+    if plan == "free" and (not user.get("verified_at") or user.get("free_blocked")):
+        # Forfait gratuit pas encore activé par un code (WhatsApp ou e-mail), ou refusé sur cet appareil.
+        return {"plan": plan, "meetings": 0, "credits": 0, "locked": True}
     if plan == "free":
         return {"plan": plan, "meetings": settings.free_meetings + (user["bonus_meetings"] or 0),
                 "credits": settings.free_ai_credits + (user["bonus_credits"] or 0)}
