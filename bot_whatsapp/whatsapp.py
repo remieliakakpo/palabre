@@ -92,14 +92,6 @@ class WhatsAppClient:
                 payload["context"] = {"message_id": reply_to}
             self._send(payload)
 
-    def send_otp(self, to: str, code: str, template: str, lang: str = "fr") -> None:
-        """Code de vérification via un modèle « authentification » approuvé par Meta (bouton « copier le code »)."""
-        self._send({"to": to, "type": "template", "template": {
-            "name": template, "language": {"code": lang},
-            "components": [{"type": "body", "parameters": [{"type": "text", "text": code}]},
-                           {"type": "button", "sub_type": "url", "index": "0",
-                            "parameters": [{"type": "text", "text": code}]}]}})
-
     def send_voice(self, to: str, ogg_path: Path) -> None:
         media_id = self.upload_media(ogg_path, "audio/ogg")
         audio_obj = {"id": media_id}

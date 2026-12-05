@@ -52,18 +52,13 @@ def _deepgram(chunk: Path, s: Settings, prompt: str) -> Transcript:
     )
 
 
-# Réunion de démonstration (mode test) : comité de direction d'une entreprise.
-MOCK_DIALOGUE = [
-    ("Jacques Kouassi", "Bonjour à tous, merci d'être là pour ce comité de direction. Nous avons trois sujets : les résultats du trimestre, l'ouverture du bureau de Dakar et le recrutement."),
-    ("Fatou Diop", "Pour le trimestre, le chiffre d'affaires progresse de douze pour cent. La marge recule un peu à cause du transport."),
-    ("Jacques Kouassi", "Merci Fatou. Tu peux préparer une analyse des coûts de transport pour le prochain comité ?"),
-    ("Fatou Diop", "Oui, je l'envoie avant le quinze."),
-    ("Serge Bamba", "Pour Dakar, le local est trouvé et le bail est prêt. Il faut décider de la date d'ouverture."),
-    ("Jacques Kouassi", "On décide d'ouvrir le bureau de Dakar le premier mars. Serge, tu signes le bail cette semaine."),
-    ("Aminata Traoré", "Pour le recrutement, il nous faut deux commerciaux à Dakar. Le budget n'est pas encore validé."),
-    ("Jacques Kouassi", "Aminata, publie les offres dès vendredi. Le budget sera tranché au prochain comité."),
-]
-MOCK_TEXT = " ".join(f"{who} : {text}" for who, text in MOCK_DIALOGUE)
+MOCK_TEXT = (
+    "Bonjour à tous. Merci d'être venus pour cette réunion de chantier. "
+    "Aminata, tu confirmes que le ciment arrive jeudi ? Oui, le fournisseur a promis jeudi matin. "
+    "Très bien. On décide donc de couler la dalle vendredi. Koffi, tu prépares l'équipe pour vendredi sept heures. "
+    "Il reste la question du budget pour l'électricité, on n'a pas encore le devis. "
+    "Moussa, tu relances l'électricien avant mercredi."
+)
 
 
 def transcribe(chunks: list[Path], s: Settings) -> Transcript:

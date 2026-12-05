@@ -1,7 +1,8 @@
 {% extends "app.html" %}
 {% set title = "Paramètres" %}
 {% block content %}
-{% include "_settings_tabs.html" %}
+<nav class="tabs">{% for k, v in [('profil','Profil et préférences'),('extension','Extension et robot'),('integrations','Intégrations'),('equipe','Équipe'),('facturation','Forfait et facturation'),('donnees','Données et confidentialité')] %}
+  <a href="?onglet={{ k }}" class="{{ 'on' if onglet == k }}">{{ _(v) }}</a>{% endfor %}</nav>
 
 {% if onglet == 'profil' %}
 <form method="post" action="/parametres/profil" class="card stack" style="max-width:720px">
@@ -11,49 +12,46 @@
   <div class="row"><div class="grow"><label>{{ _("Langue de l'interface et des rapports") }}</label><select name="language">
     <option value="fr" {{ 'selected' if user.language == 'fr' }}>Français</option><option value="en" {{ 'selected' if user.language == 'en' }}>English</option></select></div>
     <div class="grow"><label>{{ _("Voix du rapport lu à voix haute") }}</label><select name="voice">
-    <option value="female" {{ 'selected' if user.voice == 'female' }}>{{ _("Voix féminine") }}</option><option value="male" {{ 'selected' if user.voice == 'male' }}>{{ _("Voix masculine") }}</option></select></div></div>
-  <h2 id="email" style="margin-top:18px">{{ _("Rapport par e-mail") }}</h2>
-  <label class="check"><input type="checkbox" name="email_report" {{ 'checked' if prefs.get('email_report', True) }}> {{ _("Recevoir automatiquement le rapport par e-mail après chaque réunion (PDF joint)") }}</label>
-  <label>{{ _("L'envoyer aussi à (facultatif, adresses séparées par des virgules)") }}</label><input type="text" name="email_report_to" value="{{ prefs.email_report_to or '' }}" placeholder="direction@entreprise.com, assistante@entreprise.com">
-  <h2 id="whatsapp" style="margin-top:18px">WhatsApp</h2>
+    <option value="female" {{ 'selected' if user.voice == 'female' }}>{{ _("Voix de femme") }}</option><option value="male" {{ 'selected' if user.voice == 'male' }}>{{ _("Voix d'homme") }}</option></select></div></div>
+  <h2 id="whatsapp" style="margin-top:18px">💬 WhatsApp</h2>
   <p class="muted" style="margin:0">{{ _("Reliez votre numéro : les notes vocales, audios et vidéos que vous transférez au numéro du service deviennent des réunions dans votre espace, et vous recevez le rapport écrit et sa version audio.") }}</p>
   <label>{{ _("Votre numéro WhatsApp (avec l'indicatif du pays)") }}</label><input type="tel" name="phone" value="{{ user.phone or '' }}" placeholder="225 07 00 00 00 00">
   <label class="check"><input type="checkbox" name="whatsapp_auto" {{ 'checked' if prefs.whatsapp_auto }}> {{ _("Recevoir aussi sur WhatsApp le rapport des réunions enregistrées ailleurs (web, extension, robot)") }}</label>
-  <label class="check"><input type="checkbox" name="keep_private" {{ 'checked' if prefs.keep_private }}> {{ _("Rendre mes nouvelles réunions privées par défaut") }}</label>
+  <label class="check"><input type="checkbox" name="keep_private" {{ 'checked' if prefs.keep_private }}> 🔒 {{ _("Rendre mes nouvelles réunions privées par défaut") }}</label>
   <div><button class="btn primary">{{ _("Enregistrer") }}</button></div>
 </form>
 <form method="post" action="/parametres/mot-de-passe" class="card stack" style="max-width:720px;margin-top:12px"><h2>{{ _("Mot de passe") }}</h2>
   <div class="row"><input type="password" name="current" placeholder="{{ _('Mot de passe actuel') }}" required class="grow" style="width:auto"><input type="password" name="new" placeholder="{{ _('Nouveau mot de passe') }}" required class="grow" style="width:auto"><button class="btn">{{ _("Modifier") }}</button></div></form>
 
 {% elif onglet == 'extension' %}
-<div class="card stack" style="max-width:760px"><h2>{{ _("Extension pour Chrome et Edge") }}</h2>
+<div class="card stack" style="max-width:760px"><h2>🧩 {{ _("Extension pour Chrome et Edge") }}</h2>
   <p>{{ _("Transcrivez en direct Google Meet, Zoom (dans le navigateur) et Microsoft Teams, sans robot dans la réunion. Avec Google Meet et Teams, l'extension lit aussi les sous-titres pour avoir le nom de chaque intervenant.") }}</p>
-  <ol><li>{{ _("Téléchargez l'extension") }} : <a class="btn sm" href="/static/extension.zip">extension.zip</a></li>
+  <ol><li>{{ _("Téléchargez l'extension") }} : <a class="btn sm" href="/static/extension.zip">⇩ extension.zip</a></li>
     <li>{{ _("Ouvrez chrome://extensions, activez le « Mode développeur », puis « Charger l'extension non empaquetée » (dossier décompressé).") }}</li>
     <li>{{ _("Cliquez sur l'icône de l'extension et collez votre code de connexion :") }}</li></ol>
   <div class="row"><input type="text" readonly value="{{ settings.base_url }}|{{ user.api_token }}" class="grow" style="width:auto;font-family:monospace;font-size:.85rem"><button class="btn" data-copy="{{ settings.base_url }}|{{ user.api_token }}">⧉ {{ _("Copier") }}</button></div>
-  <form method="post" action="/parametres/jeton" data-confirm="{{ _('L\'ancien code ne fonctionnera plus. Continuer ?') }}"><button class="btn sm ghost">{{ _("Créer un nouveau code") }}</button></form>
+  <form method="post" action="/parametres/jeton" data-confirm="{{ _('L\'ancien code ne fonctionnera plus. Continuer ?') }}"><button class="btn sm ghost">↻ {{ _("Créer un nouveau code") }}</button></form>
   <p class="muted" style="font-size:.85rem">{{ _("Gardez ce code pour vous : il donne accès à votre compte depuis l'extension.") }}</p></div>
-<div class="card stack" style="max-width:760px;margin-top:12px"><h2>{{ _("Robot de réunion") }}</h2>
+<div class="card stack" style="max-width:760px;margin-top:12px"><h2>🤖 {{ _("Robot de réunion") }}</h2>
   <p>{{ _("Collez le lien d'une réunion Zoom, Google Meet ou Teams : un participant « Prise de notes » la rejoint, transcrit avec le nom de chacun, puis le rapport arrive ici.") }}</p>
-  <p>{{ _("État") }} : {% if status.robot_reunion %}<span class="pill tag">{{ _("Actif") }}</span>{% elif status.simulation %}<span class="pill">{{ _("Simulation") }}</span>{% else %}<span class="pill">{{ _("À configurer (clé Recall.ai)") }}</span>{% endif %}</p>
-  <div><button class="btn primary" data-open="dlg-bot">{{ _("Envoyer le robot") }}</button></div></div>
+  <p>{{ _("État") }} : {% if status.robot_reunion %}<span class="pill tag">✅ {{ _("Actif") }}</span>{% elif status.simulation %}<span class="pill">{{ _("Simulation") }}</span>{% else %}<span class="pill">{{ _("À configurer (clé Recall.ai)") }}</span>{% endif %}</p>
+  <div><button class="btn primary" data-open="dlg-bot">🤖 {{ _("Envoyer le robot") }}</button></div></div>
 
 {% elif onglet == 'integrations' %}
 <div class="grid">
   {% for key, label, desc in [('transcription','Transcription','Reconnaissance de la parole (OpenAI ou Deepgram)'),('ia','Intelligence artificielle','Rapports, résumés, chat (Claude)'),('voix','Voix naturelle','Rapport lu à voix haute (ElevenLabs ou OpenAI)'),('whatsapp','WhatsApp Business','Bot WhatsApp (Meta)'),('robot_reunion','Robot de réunion','Zoom, Meet, Teams (Recall.ai)'),('courriel','Courriel','Envoi des résumés et invitations (SMTP)'),('mobile_money','Mobile Money','PawaPay, CinetPay'),('carte','Carte bancaire','Flutterwave, Paystack')] %}
   <div class="card tile"><b>{{ _(label) }}</b><small class="muted">{{ _(desc) }}</small><div class="foot">
-    {% if status[key] and not status.simulation %}<span class="pill tag">{{ _("Connecté") }}</span>{% elif status.simulation %}<span class="pill">{{ _("Simulation") }}</span>{% else %}<span class="pill">{{ _("Clé à fournir") }}</span>{% endif %}</div></div>{% endfor %}
+    {% if status[key] and not status.simulation %}<span class="pill tag">✅ {{ _("Connecté") }}</span>{% elif status.simulation %}<span class="pill">{{ _("Simulation") }}</span>{% else %}<span class="pill">{{ _("Clé à fournir") }}</span>{% endif %}</div></div>{% endfor %}
 </div>
 <div class="card stack" style="max-width:760px;margin-top:14px"><h2>{{ _("Vos connexions") }}</h2>
   <form method="post" action="/parametres/integration" class="row"><input type="hidden" name="kind" value="slack"><b style="width:150px">Slack</b>
     <input type="url" name="url" class="grow" style="width:auto" placeholder="https://hooks.slack.com/services/…" value="{{ integrations.slack.url if integrations.slack else '' }}"><button class="btn">{{ _("Enregistrer") }}</button></form>
   <form method="post" action="/parametres/integration" class="row"><input type="hidden" name="kind" value="webhook"><b style="width:150px">{{ _("Make / Zapier / n8n") }}</b>
     <input type="url" name="url" class="grow" style="width:auto" placeholder="https://hook.eu1.make.com/…" value="{{ integrations.webhook.url if integrations.webhook else '' }}"><button class="btn">{{ _("Enregistrer") }}</button></form>
-  <p class="muted" style="font-size:.85rem">{{ _("Notion, Google Drive, OneDrive, Dropbox, HubSpot, Pipedrive et Linear se branchent via un scénario Make, Zapier ou n8n qui reçoit le rapport complet. Utilisez-les dans vos automatisations.") }}</p></div>
+  <p class="muted" style="font-size:.85rem">{{ _("Notion, Google Drive, OneDrive, Dropbox, HubSpot, Pipedrive et Linear se branchent via un scénario Make, Zapier ou n8n qui reçoit le rapport complet. Utilisez-les dans vos flux de travail.") }}</p></div>
 
 {% elif onglet == 'equipe' %}
-<div class="card stack" style="max-width:760px"><h2>{{ team.name if team else _("Votre équipe") }}</h2>
+<div class="card stack" style="max-width:760px"><h2>👥 {{ team.name if team else _("Votre équipe") }}</h2>
   {% if members %}<table class="table">{% for mb in members %}<tr><td><span class="avatar sm">{{ mb.name|initials }}</span> {{ mb.name }}</td><td>{{ mb.email }}</td><td>{{ mb.team_role }}</td>
     <td>{% if user.team_role in ('owner','admin') and mb.id != user.id %}<form method="post" action="/parametres/equipe/{{ mb.id }}/retirer"><button class="btn sm danger">{{ _("Retirer") }}</button></form>{% endif %}</td></tr>{% endfor %}
     {% for i in invites %}<tr><td colspan="2">{{ i.email }}</td><td>{{ _("invitation envoyée") }}</td><td></td></tr>{% endfor %}</table>{% endif %}
@@ -66,16 +64,16 @@
 <div class="card stack" style="max-width:760px"><h2>{{ _("Forfait actuel") }} : {{ _(plan.name) }}</h2>
   {% if user.plan_until and limits.plan != 'free' %}<p>{{ _("Actif jusqu'au") }} {{ user.plan_until|date('%d/%m/%Y') }}. {{ _("Sans renouvellement, le compte repasse au forfait gratuit sans perdre aucune donnée.") }}</p>{% endif %}
   <p>{{ _("Ce mois-ci") }} : {{ usage.meetings }} {{ _("réunions") }}, {{ usage.credits }} {{ _("crédits IA") }}.</p>
-  <div><a class="btn primary" href="/tarifs">{{ _("Changer de forfait ou renouveler") }}</a></div>
+  <div><a class="btn accent" href="/tarifs">{{ _("Changer de forfait ou renouveler") }}</a></div>
   <h3>{{ _("Paiements") }}</h3>
   {% if payments %}<table class="table"><tr><th>{{ _("Date") }}</th><th>{{ _("Forfait") }}</th><th>{{ _("Montant") }}</th><th>{{ _("Moyen") }}</th><th>{{ _("État") }}</th></tr>
   {% for p in payments %}<tr><td>{{ p.created_at|date('%d/%m/%Y') }}</td><td>{{ _(plans[p.plan].name) }} · {{ _("mensuel") if p.period == 'month' else _("annuel") }}{% if p.seats > 1 %} · {{ p.seats }} {{ _("utilisateurs") }}{% endif %}</td>
     <td>{{ '{:,.0f}'.format(p.amount).replace(',', ' ') if p.amount >= 100 else p.amount }} {{ p.currency }}</td><td>{{ p.provider }}</td>
-    <td>{{ {'paid': _('payé'), 'pending': _('en attente'), 'failed': _('échoué')}[p.status] }}{% if p.status == 'pending' %} <a href="/paiement/retour?ref={{ p.reference }}">{{ _("vérifier") }}</a>{% endif %}</td></tr>{% endfor %}</table>
+    <td>{{ {'paid': '✅ ' ~ _('payé'), 'pending': '⏳ ' ~ _('en attente'), 'failed': '✕ ' ~ _('échoué')}[p.status] }}{% if p.status == 'pending' %} <a href="/paiement/retour?ref={{ p.reference }}">{{ _("vérifier") }}</a>{% endif %}</td></tr>{% endfor %}</table>
   {% else %}<p class="muted">{{ _("Aucun paiement.") }}</p>{% endif %}</div>
 
 {% elif onglet == 'donnees' %}
-<div class="card stack" style="max-width:760px"><h2>{{ _("Données et confidentialité") }}</h2>
+<div class="card stack" style="max-width:760px"><h2>🔐 {{ _("Données et confidentialité") }}</h2>
   <ul><li>{{ _("Les fichiers audio et vidéo sont supprimés dès que la transcription est faite.") }}</li>
     <li>{{ _("Vos transcriptions ne servent pas à entraîner des modèles d'IA.") }}</li>
     <li>{{ _("Vous pouvez exporter chaque réunion (Word, PDF, texte, JSON) et la supprimer à tout moment.") }}</li>

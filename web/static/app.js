@@ -36,7 +36,7 @@
     if (e && e.upgrade) { toast(e.message + " " + T("Passez à un forfait supérieur.", "Please upgrade."), true); setTimeout(() => (location.href = "/tarifs"), 1800); }
     else toast((e && e.message) || T("Erreur", "Error"), true);
   }
-  const busy = (btn, on) => { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.label = btn.innerHTML; btn.innerHTML = T("Patientez…", "Please wait…"); } else if (btn.dataset.label) btn.innerHTML = btn.dataset.label; };
+  const busy = (btn, on) => { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.label = btn.innerHTML; btn.innerHTML = "⏳ " + T("Patientez…", "Please wait…"); } else if (btn.dataset.label) btn.innerHTML = btn.dataset.label; };
 
   // ---------------------------------------------------------------- éléments communs
   document.addEventListener("click", (e) => {
@@ -140,11 +140,11 @@
     if (!b) return;
     e.preventDefault(); e.stopPropagation();
     const dlg = $("#dlg-quick");
-    $("[data-quick-body]", dlg).innerHTML = "<p class='muted'>" + T("L'IA rédige le résumé…", "Writing the summary…") + "</p>";
+    $("[data-quick-body]", dlg).innerHTML = "<p class='muted'>⏳ " + T("L'IA rédige le résumé…", "Writing the summary…") + "</p>";
     dlg.showModal();
     try {
       const r = await api("POST", `/api/reunions/${b.dataset.quickSummary}/ia`, { kind: "express", language: FR ? "fr" : "en" });
-      $("[data-quick-body]", dlg).innerHTML = r.html + `<p><a class="btn sm" href="/reunions/${b.dataset.quickSummary}?onglet=ia">${T("Ouvrir la réunion", "Open meeting")}</a></p>`;
+      $("[data-quick-body]", dlg).innerHTML = r.html + `<p><a class="btn sm" href="/reunions/${b.dataset.quickSummary}?onglet=ia">${T("Ouvrir la réunion", "Open meeting")} →</a></p>`;
     } catch (err) { dlg.close(); fail(err); }
   });
 
@@ -294,12 +294,12 @@
       $$("[data-output]", outs).forEach((o) => (o.hidden = true));
       const card = document.createElement("div");
       card.className = "card ai-out"; card.dataset.output = r.id;
-      card.innerHTML = `<div class="head"><b></b><div class="row"><button class="icon-btn" data-copy-el="${r.id}" title="Copier"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="icon-btn" data-mail-output="${r.id}" title="Courriel"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg></button><button class="icon-btn" data-del-output="${r.id}" title="Supprimer"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></div></div><div class="prose"></div>`;
-      $("b", card).textContent = r.title;
+      card.innerHTML = `<div class="head"><b></b><div class="row"><button class="icon-btn" data-copy-el="${r.id}" title="Copier">⧉</button><button class="icon-btn" data-mail-output="${r.id}" title="Courriel">✉</button><button class="icon-btn" data-del-output="${r.id}" title="Supprimer">🗑</button></div></div><div class="prose"></div>`;
+      $("b", card).textContent = "✦ " + r.title;
       $(".prose", card).innerHTML = r.html; $(".prose", card).dataset.raw = r.content;
       outs.prepend(card);
       const h = document.createElement("button");
-      h.dataset.showOutput = r.id; h.className = "on"; h.innerHTML = "<b></b><br><small>" + T("à l'instant", "just now") + "</small>";
+      h.dataset.showOutput = r.id; h.className = "on"; h.innerHTML = "✦ <b></b><br><small>" + T("à l'instant", "just now") + "</small>";
       $("b", h).textContent = r.title;
       $("[data-history]").prepend(h);
       card.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -380,7 +380,7 @@
           if (c === null) return;
           await api("PATCH", `/api/segments/${sid}`, { comment: c });
           let el = $(".cmt", line); if (!el) { el = document.createElement("div"); el.className = "cmt"; $(".txt", line).after(el); }
-          el.textContent = c || ""; if (!c) el.remove();
+          el.textContent = c ? "💬 " + c : ""; if (!c) el.remove();
         } else if (e.target.closest("[data-seg-edit]")) {
           const t = prompt(T("Corriger le texte", "Edit text"), $(".txt", line).textContent);
           if (!t) return;
@@ -450,7 +450,7 @@
       } catch (err) { fail(err); stream.getTracks().forEach((t) => t.stop()); return; }
       try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) { /* pas pris en charge */ }
       running = true; started = Date.now();
-      btn.classList.add("on"); btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-stop"/></svg>'; stopBtn.hidden = false; $("[data-setup]", root).hidden = true;
+      btn.classList.add("on"); btn.textContent = "■"; stopBtn.hidden = false; $("[data-setup]", root).hidden = true;
       state.textContent = T("Enregistrement en cours…", "Recording…");
       meter(stream);
       timer = setInterval(() => {
@@ -576,7 +576,7 @@
       return opts.map(([v, l]) => `<option value="${v}" ${v === val ? "selected" : ""}>${l}</option>`).join("") + `<option value="custom:" ${isCustom ? "selected" : ""}>${T("Consigne IA personnalisée…", "Custom AI instruction…")}</option>`;
     };
     const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const titles = { ai: T("Générer avec l'IA", "Generate with AI"), email: T("Envoyer un courriel", "Send an email"), whatsapp: "WhatsApp", slack: "Slack", webhook: "Webhook", tag: T("Ajouter une étiquette", "Add a tag"), space: T("Ranger dans un espace", "File into a space") };
+    const titles = { ai: "✦ " + T("Générer avec l'IA", "Generate with AI"), email: "✉ " + T("Envoyer un courriel", "Send an email"), whatsapp: "💬 WhatsApp", slack: "Slack", webhook: "⇢ Webhook", tag: "🏷 " + T("Ajouter une étiquette", "Add a tag"), space: "＃ " + T("Ranger dans un espace", "File into a space") };
     function render() {
       box.innerHTML = "";
       steps.forEach((s, i) => {
@@ -589,7 +589,7 @@
         if (s.type === "slack" || s.type === "webhook") body += `<label>${s.type === "slack" ? T("Adresse du webhook Slack entrant", "Slack incoming webhook URL") : T("Adresse du webhook (Make, Zapier, n8n…)", "Webhook URL")}</label><input type="url" data-k="url" value="${esc(s.url)}" placeholder="https://…">${s.hint ? `<small class="muted">${esc(s.hint)}</small>` : ""}`;
         if (s.type === "tag") body += `<label>${T("Étiquette", "Tag")}</label><input type="text" data-k="label" value="${esc(s.label)}">`;
         if (s.type === "space") body += `<label>${T("Espace", "Space")}</label><select data-k="space_id">${data.spaces.map((sid, j) => `<option value="${sid}" ${+s.space_id === sid ? "selected" : ""}>${esc(data.spaceNames[j])}</option>`).join("")}</select>`;
-        c.innerHTML = `<div class="row" style="justify-content:space-between"><b>${i + 1}. ${titles[s.type] || s.type}</b><span><button type="button" class="icon-btn" data-up>↑</button><button type="button" class="icon-btn" data-rm><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>${body}`;
+        c.innerHTML = `<div class="row" style="justify-content:space-between"><b>${i + 1}. ${titles[s.type] || s.type}</b><span><button type="button" class="icon-btn" data-up>↑</button><button type="button" class="icon-btn" data-rm>✕</button></span></div>${body}`;
         c.addEventListener("input", (e) => {
           const k = e.target.dataset.k; if (!k) return;
           if (k === "content") { const ta = $("[data-k=custom]", c); ta.hidden = e.target.value !== "custom:"; s.content = e.target.value === "custom:" ? "custom:" + ta.value : e.target.value; }

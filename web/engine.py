@@ -34,14 +34,15 @@ class Segment:
 
 # ---------------------------------------------------------------- transcription
 
-MOCK_SPEAKERS = sorted({who for who, _ in bot_transcribe.MOCK_DIALOGUE})
+MOCK_SPEAKERS = ["Awa Diallo", "Koffi Mensah", "Aminata Traoré", "Moussa Keita"]
 
 
 def _mock_segments(offset: float) -> list[Segment]:
+    sentences = [s.strip() for s in re.split(r"(?<=[.?!])\s+", bot_transcribe.MOCK_TEXT) if s.strip()]
     out, t = [], offset
-    for who, text in bot_transcribe.MOCK_DIALOGUE:
-        out.append(Segment(who, round(t, 1), text))
-        t += 4 + len(text) / 16
+    for i, sentence in enumerate(sentences):
+        out.append(Segment(MOCK_SPEAKERS[(i // 2) % len(MOCK_SPEAKERS)], round(t, 1), sentence))
+        t += 4 + len(sentence) / 18
     return out
 
 

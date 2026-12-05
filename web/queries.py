@@ -55,7 +55,6 @@ def list_meetings(user: dict, *, q: str = "", archived: bool = False, scope: str
         params.append(space_id)
     where.append("m.archived=?")
     params.append(1 if archived else 0)
-    where.append("m.status != 'scheduled'")  # les réunions prévues sont dans l'Agenda
     if platform:
         where.append("m.platform=?")
         params.append(platform)

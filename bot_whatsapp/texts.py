@@ -12,7 +12,7 @@ T = {
                  "Transférez une note vocale, un fichier audio ou une vidéo. Le rapport arrive en quelques minutes.\n\n"
                  "*Réglages*\n"
                  "• *langue fr* / *langue en* / *langue auto* : langue du rapport\n"
-                 "• *voix féminine* / *voix masculine* : voix de la note vocale\n"
+                 "• *voix femme* / *voix homme* : voix de la note vocale\n"
                  "• *audio non* / *audio oui* : recevoir ou non la note vocale\n\n"
                  "⚠️ Prévenez toujours les participants avant d'enregistrer une réunion."),
         "received": "🎧 Bien reçu ({minutes}). Je prépare votre rapport, cela prend en général 1 à 3 minutes.",
@@ -25,7 +25,7 @@ T = {
         "set_audio_on": "C'est noté : vous recevrez la note vocale.",
         "set_audio_off": "C'est noté : rapport en texte uniquement.",
         "lang_names": {"fr": "français", "en": "anglais", "auto": "langue de l'audio"},
-        "voice_names": {"female": "féminine", "male": "masculine"},
+        "voice_names": {"female": "de femme", "male": "d'homme"},
         "h_key": "À retenir", "h_dec": "Décisions", "h_act": "Actions", "h_open": "Points en suspens",
         "none": "Aucune", "due": "pour",
         "footer": "🔊 La version audio suit. Tapez *aide* pour les réglages.",
@@ -107,8 +107,8 @@ def parse_command(text: str) -> tuple[str, str] | None:
                    "en": "en", "anglais": "en", "english": "en", "auto": "auto"}
         return ("language", mapping[value]) if value in mapping else None
     if key in {"voix", "voice"}:
-        mapping = {"femme": "female", "feminine": "female", "féminine": "female", "female": "female", "woman": "female",
-                   "homme": "male", "masculine": "male", "male": "male", "man": "male"}
+        mapping = {"femme": "female", "female": "female", "woman": "female",
+                   "homme": "male", "male": "male", "man": "male"}
         return ("voice", mapping[value]) if value in mapping else None
     if key == "audio":
         if value in {"oui", "on", "yes"}:

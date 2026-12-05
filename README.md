@@ -52,18 +52,3 @@ fichier en `web/i18n_sw.json` ou `web/i18n_wo.json` et traduisez les valeurs : l
 ## Données et vie privée
 Les audios sont supprimés après transcription, les transcriptions ne servent pas à entraîner de modèles, un utilisateur peut
 exporter ou supprimer ses réunions et son compte. Prévenez toujours les participants avant d'enregistrer.
-
-## Mise en ligne depuis GitHub (Render)
-
-GitHub garde le code et lance les tests à chaque modification (onglet « Actions »).
-GitHub Pages ne peut pas faire tourner cette plateforme (elle a besoin d'un serveur Python),
-c'est donc Render qui l'héberge, relié au dépôt :
-
-1. Créez un compte sur https://render.com avec votre compte GitHub.
-2. Cliquez sur **New > Blueprint**, choisissez ce dépôt, puis **Apply**.
-3. Dans l'onglet **Environment** du service, mettez `BASE_URL` à l'adresse donnée par Render
-   (par exemple `https://palabre.onrender.com`) et ajoutez vos clés quand vous les avez.
-   Tant que `MOCK_PROVIDERS=1`, tout marche en simulation ; passez-le à `0` avec les vraies clés.
-4. Chaque modification poussée sur la branche `main` remet le site à jour tout seul.
-
-Le forfait « starter » (environ 7 $/mois) est nécessaire pour garder les données (disque `/data`).

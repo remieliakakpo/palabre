@@ -5,7 +5,6 @@ import csv
 import io
 import json
 import secrets
-import logging
 import time
 from pathlib import Path
 
@@ -17,7 +16,6 @@ from .config import settings
 from .main import flash, render
 
 router = APIRouter()
-log = logging.getLogger("plateforme.pages")
 
 
 def go(url: str) -> RedirectResponse:
@@ -25,7 +23,7 @@ def go(url: str) -> RedirectResponse:
 
 
 def safe_next(url: str | None) -> str:
-    return url if url and url.startswith("/") and not url.startswith("//") else "/accueil"
+    return url if url and url.startswith("/") and not url.startswith("//") else "/reunions"
 
 
 # ================================================================== public
@@ -33,9 +31,8 @@ def safe_next(url: str | None) -> str:
 @router.get("/")
 def home(request: Request):
     if account.current_user(request):
-        return go("/accueil")
-    prices = {p: billing.price(p, "month", "CIV")[0] for p in billing.PLANS}
-    return render(request, "landing.html", plans=billing.PLANS, prices=prices)
+        return go("/reunions")
+    return render(request, "landing.html", plans=billing.PLANS)
 
 
 @router.get("/tarifs")
@@ -58,61 +55,14 @@ def signup_page(request: Request, ref: str = "", email: str = ""):
 
 @router.post("/inscription")
 def signup(request: Request, name: str = Form(...), email: str = Form(...), password: str = Form(...),
-           ref: str = Form(""), language: str = Form("fr"), fp: str = Form("")):
-    from . import verify
-    if verify.is_disposable(email):
-        return render(request, "auth.html", mode="signup", ref=ref, email=email, name=name,
-                      error="Les adresses e-mail temporaires ne sont pas acceptées. Utilisez votre adresse habituelle.")
+           ref: str = Form(""), language: str = Form("fr")):
     try:
         uid = account.create_user(email, name, password, language, ref or None)
     except ValueError as exc:
         return render(request, "auth.html", mode="signup", error=str(exc), ref=ref, email=email, name=name)
-    verify.on_signup(uid, email, fp, verify.client_ip(request))
-    account.remember(request, db.q1("SELECT * FROM users WHERE id=?", (uid,)))
-    return go("/verifier?bienvenue=1")
-
-
-# ------------------------------------------------------------------ activation du forfait gratuit
-
-@router.get("/verifier")
-def verify_page(request: Request, canal: str = ""):
-    user = account.require_user(request)
-    if user.get("verified_at"):
-        return go("/accueil")
-    pending = db.q1("SELECT channel, target FROM verification_codes WHERE user_id=? AND expires_at > ? "
-                    "ORDER BY id DESC LIMIT 1", (user["id"], db.now()))
-    if canal not in ("whatsapp", "email"):
-        canal = pending["channel"] if pending else "whatsapp"
-    return render(request, "verify.html", user=user, canal=canal,
-                  pending=pending, plan=billing.effective_plan(user))
-
-
-@router.post("/verifier/envoyer")
-def verify_send(request: Request, channel: str = Form(...), phone: str = Form("")):
-    from . import verify
-    user = account.require_user(request)
-    try:
-        code = verify.send_code(user, channel, phone)
-    except verify.VerifyError as exc:
-        flash(request, str(exc), "warn")
-        return go(f"/verifier?canal={channel}")
-    where = "sur WhatsApp" if channel == "whatsapp" else f"à {user['email']}"
-    flash(request, f"Code envoyé {where}." + (f" Mode démonstration : votre code est {code}." if code else ""))
-    return go(f"/verifier?canal={channel}")
-
-
-@router.post("/verifier/code")
-def verify_check(request: Request, code: str = Form(...)):
-    from . import verify
-    user = account.require_user(request)
-    try:
-        verify.check_code(user, code)
-    except verify.VerifyError as exc:
-        flash(request, str(exc), "warn")
-        return go("/verifier")
-    account.remember(request, db.q1("SELECT * FROM users WHERE id=?", (user["id"],)))
-    flash(request, "Votre forfait gratuit est activé. Bonne première réunion !")
-    return go("/accueil?bienvenue=1")
+    request.session["uid"] = uid
+    flash(request, "Bienvenue ! Lancez votre première réunion ou importez un enregistrement.")
+    return go("/reunions?bienvenue=1")
 
 
 @router.get("/connexion")
@@ -125,7 +75,7 @@ def login(request: Request, email: str = Form(...), password: str = Form(...), s
     user = db.q1("SELECT * FROM users WHERE email=?", (email.strip().lower(),))
     if not user or not account.check_password(password, user["password_hash"]):
         return render(request, "auth.html", mode="login", error="Adresse ou mot de passe incorrect.", email=email)
-    account.remember(request, user)
+    request.session["uid"] = user["id"]
     return go(safe_next(suite))
 
 
@@ -144,100 +94,17 @@ def public_meeting(request: Request, token: str):
     return _meeting_page(request, meeting, role, "rapport", public=True)
 
 
-# ================================================================== accueil et agenda
-
-@router.get("/accueil")
-def dashboard(request: Request):
-    user = account.require_user(request)
-    day_start = time.mktime(time.strptime(time.strftime("%Y-%m-%d"), "%Y-%m-%d"))
-    upcoming = db.q("SELECT * FROM meetings WHERE user_id=? AND status='scheduled' AND scheduled_at < ? "
-                    "ORDER BY scheduled_at LIMIT 5", (user["id"], day_start + 7 * 86400))
-    today = queries.decorate(db.q("SELECT * FROM meetings WHERE user_id=? AND archived=0 AND status != 'scheduled' "
-                                  "AND started_at >= ? ORDER BY started_at DESC", (user["id"], day_start)))
-    recent = queries.decorate(db.q("SELECT * FROM meetings WHERE user_id=? AND archived=0 AND status='ready' "
-                                   "ORDER BY started_at DESC LIMIT 5", (user["id"],)))
-    actions = db.q("SELECT a.*, m.title FROM action_items a JOIN meetings m ON m.id=a.meeting_id "
-                   "WHERE m.user_id=? AND m.archived=0 AND a.done=0 ORDER BY a.id DESC LIMIT 6", (user["id"],))
-    week = db.q1("SELECT COUNT(*) AS n, COALESCE(SUM(duration_s), 0) AS s FROM meetings WHERE user_id=? "
-                 "AND status='ready' AND started_at >= ?", (user["id"], time.time() - 7 * 86400))
-    return render(request, "dashboard.html", user=user, nav="accueil", title="Accueil", upcoming=upcoming,
-                  today=today, recent=recent, actions=actions, week=week)
-
-
-@router.get("/agenda")
-def agenda(request: Request):
-    user = account.require_user(request)
-    items = db.q("SELECT * FROM meetings WHERE user_id=? AND status='scheduled' ORDER BY scheduled_at", (user["id"],))
-    past = db.q("SELECT * FROM meetings WHERE user_id=? AND scheduled_at IS NOT NULL AND status != 'scheduled' "
-                "ORDER BY scheduled_at DESC LIMIT 10", (user["id"],))
-    return render(request, "agenda.html", user=user, nav="agenda", title="Agenda", items=items, past=past,
-                  now=time.time())
-
-
-@router.post("/agenda")
-def agenda_add(request: Request, meeting_url: str = Form(...), title: str = Form(""), when_ts: str = Form(""),
-               language: str = Form("auto")):
-    from . import recall
-    user = account.require_user(request)
-    url = meeting_url.strip()
-    try:
-        join_at = float(when_ts) / 1000
-    except ValueError:
-        join_at = 0
-    if not url.startswith("https://"):
-        flash(request, "Collez le lien complet de la réunion (https://…).", "warn")
-        return go("/agenda")
-    if join_at < time.time() - 300:
-        flash(request, "Choisissez une date et une heure à venir.", "warn")
-        return go("/agenda")
-    try:
-        account.use_meeting(user)
-    except account.QuotaError:
-        flash(request, "Vous avez atteint la limite de réunions de votre forfait ce mois-ci.", "warn")
-        return go("/agenda")
-    mid = db.ex("INSERT INTO meetings (user_id, title, platform, meeting_url, started_at, scheduled_at, language, status,"
-                " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?)",
-                (user["id"], title.strip()[:200] or "Réunion prévue", recall.platform_of(url), url, join_at, join_at,
-                 language if language in ("fr", "en") else "auto", db.now()))
-    try:
-        recall.send_bot(mid, url, f"Prise de notes {settings.brand_name} ({user['name']})", join_at=join_at)
-    except recall.RecallError as exc:
-        db.ex("DELETE FROM meetings WHERE id=?", (mid,))
-        flash(request, str(exc), "warn")
-        return go("/agenda")
-    flash(request, "C'est noté : le robot rejoindra la réunion à l'heure prévue.")
-    return go("/agenda")
-
-
-@router.post("/agenda/{meeting_id}/annuler")
-def agenda_cancel(request: Request, meeting_id: int):
-    from . import recall
-    user = account.require_user(request)
-    m = db.q1("SELECT * FROM meetings WHERE id=? AND user_id=? AND status='scheduled'", (meeting_id, user["id"]))
-    if not m:
-        raise HTTPException(404, "Réunion introuvable")
-    try:
-        recall.cancel_bot(m["bot_id"])
-    except Exception:  # noqa: BLE001 — on retire la réunion de l'agenda quoi qu'il arrive
-        log.exception("Annulation du robot %s impossible", m["bot_id"])
-    db.ex("DELETE FROM meetings WHERE id=?", (meeting_id,))
-    flash(request, "Réunion retirée de l'agenda.")
-    return go("/agenda")
-
-
 # ================================================================== réunions
 
 @router.get("/reunions")
 def meetings(request: Request, vue: str = "chronologie", q: str = "", tri: str = "recent", plateforme: str = "",
              etiquette: str = "", intervenant: str = "", du: str = "", au: str = ""):
     user = account.require_user(request)
-    if q:  # la barre de recherche de « Réunions » cherche aussi dans les transcriptions et les rapports
-        return go("/recherche?" + request.url.query)
     items = queries.list_meetings(user, q=q, sort=tri, platform=plateforme, tag=etiquette, speaker=intervenant,
                                   date_from=du, date_to=au)
     return render(request, "meetings.html", user=user, items=items, vue=vue, q=q, tri=tri, plateforme=plateforme,
                   etiquette=etiquette, intervenant=intervenant, du=du, au=au, nav="reunions",
-                  title="Réunions", tags=queries.all_tags(user), speakers=queries.all_speakers(user),
+                  title="Mes réunions", tags=queries.all_tags(user), speakers=queries.all_speakers(user),
                   live=[i for i in items if i["status"] in ("live", "processing")])
 
 
@@ -267,7 +134,7 @@ def archive(request: Request, vue: str = "chronologie", q: str = "", tri: str = 
     user = account.require_user(request)
     items = queries.list_meetings(user, q=q, archived=True, sort=tri)
     return render(request, "meetings.html", user=user, items=items, vue=vue, q=q, tri=tri, nav="archive",
-                  title="Réunions archivées", archive_mode=True, tags=[], speakers=[])
+                  title="Archive des transcriptions", archive_mode=True, tags=[], speakers=[])
 
 
 @router.get("/reunions/{meeting_id}")
@@ -285,7 +152,7 @@ def _meeting_page(request: Request, meeting: dict, role: str, tab: str, user: di
         participants=queries.participants(mid),
         actions=db.q("SELECT * FROM action_items WHERE meeting_id=? ORDER BY done, id", (mid,)),
         outputs=db.q("SELECT * FROM ai_outputs WHERE meeting_id=? ORDER BY id DESC", (mid,)),
-        quick=ai.QUICK_SHOWN, owner=db.q1("SELECT id, name, email FROM users WHERE id=?", (meeting["user_id"],)),
+        quick=ai.QUICK_PROMPTS, owner=db.q1("SELECT id, name, email FROM users WHERE id=?", (meeting["user_id"],)),
     )
     if user:
         ctx.update(
@@ -364,10 +231,6 @@ def export(request: Request, meeting_id: int, format: str = "txt", token: str = 
                            "segments": [{k: s[k] for k in ("speaker", "start_s", "text", "mark")} for s in segs]},
                           ensure_ascii=False, indent=2)
         mime, ext = "application/json", "json"
-    elif format == "pdf":
-        from . import exports
-        return StreamingResponse(io.BytesIO(exports.meeting_pdf(m, segs)), media_type="application/pdf",
-                                 headers={"Content-Disposition": _disposition(f"{base}.pdf")})
     elif format == "doc":  # Word ouvre ce HTML simple sans problème
         body = "<html><meta charset='utf-8'><body>" + render(request, "export_doc.html", m=queries.decorate([m])[0],
                                                               segments=segs).body.decode() + "</body></html>"
@@ -427,13 +290,13 @@ def spaces(request: Request, filtre: str = "tous"):
 
 
 @router.post("/espaces")
-def create_space(request: Request, name: str = Form(...), icon: str = Form(""), members: str = Form(""),
+def create_space(request: Request, name: str = Form(...), icon: str = Form("📁"), members: str = Form(""),
                  can_add: str = Form(""), can_manage: str = Form(""), visibility: str = Form("invited"),
                  auto_rule: str = Form("")):
     user = account.require_user(request)
     sid = db.ex("INSERT INTO spaces (owner_id, name, icon, members_can_add, members_can_manage, visibility, auto_rule,"
                 " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (user["id"], name.strip()[:80], "", 1 if can_add else 0, 1 if can_manage else 0,
+                (user["id"], name.strip()[:80], icon[:4] or "📁", 1 if can_add else 0, 1 if can_manage else 0,
                  visibility if visibility in ("invited", "team") else "invited", auto_rule.strip()[:60], db.now()))
     for email in {e.strip().lower() for e in members.replace(";", ",").split(",") if "@" in e}:
         db.ex("INSERT OR IGNORE INTO space_members VALUES (?, ?)", (sid, email))
@@ -451,7 +314,7 @@ def space_page(request: Request, space_id: int, vue: str = "chronologie", q: str
         raise HTTPException(404, "Espace introuvable")
     items = queries.list_meetings(user, q=q, scope="any", space_id=space_id)
     return render(request, "meetings.html", user=user, items=items, vue=vue, q=q, tri="recent", nav="espaces",
-                  title=sp["name"], space=sp, tags=[], speakers=[])
+                  title=f"{sp['icon']} {sp['name']}", space=sp, tags=[], speakers=[])
 
 
 @router.post("/espaces/{space_id}/supprimer")
@@ -485,30 +348,6 @@ def chat_page(request: Request, chat_id: int | None = None, q: str = ""):
                         "ORDER BY started_at DESC LIMIT 200", (user["id"],))
     return render(request, "chat.html", user=user, chats=chats, current=current, messages=messages, selected=selected,
                   all_meetings=all_meetings, nav="chat", q=q)
-
-
-@router.get("/chat/{chat_id}/export")
-def chat_export(request: Request, chat_id: int, format: str = "pdf"):
-    from . import exports
-    user = account.require_user(request)
-    current = db.q1("SELECT * FROM chats WHERE id=? AND user_id=?", (chat_id, user["id"]))
-    if not current:
-        raise HTTPException(404, "Conversation introuvable")
-    messages = db.q("SELECT * FROM chat_messages WHERE chat_id=? ORDER BY id", (chat_id,))
-    ids = json.loads(current["meeting_ids"] or "[]")
-    meetings = db.q(f"SELECT id, title FROM meetings WHERE id IN ({','.join('?' * len(ids)) or 'NULL'})", ids)
-    base = "".join(c for c in current["title"] if c.isalnum() or c in " -_")[:60].strip() or "discussion"
-    name = user.get("name") or "Vous"
-    if format == "pdf":
-        body, mime, ext = exports.chat_pdf(current, messages, meetings, name), "application/pdf", "pdf"
-    elif format == "doc":
-        body, mime, ext = exports.chat_doc_html(current, messages, meetings, name).encode(), "application/msword", "doc"
-    elif format == "md":
-        body, mime, ext = exports.chat_text(current, messages, meetings, name, True).encode(), "text/markdown; charset=utf-8", "md"
-    else:
-        body, mime, ext = exports.chat_text(current, messages, meetings, name, False).encode(), "text/plain; charset=utf-8", "txt"
-    return StreamingResponse(io.BytesIO(body), media_type=mime,
-                             headers={"Content-Disposition": _disposition(f"{base}.{ext}")})
 
 
 # ================================================================== invites IA
@@ -561,8 +400,7 @@ def workflows_page(request: Request, modeles: str = "", integration: str = ""):
     for w in items:
         w["steps"] = db.jload(w["steps_json"], [])
         w["runs"] = db.q("SELECT * FROM workflow_runs WHERE workflow_id=? ORDER BY id DESC LIMIT 5", (w["id"],))
-    tpl = ([t for t in automations.TEMPLATES if t["integration"] == integration] if integration
-           else [t for t in automations.TEMPLATES if t["key"] in automations.FEATURED])
+    tpl = [t for t in automations.TEMPLATES if not integration or t["integration"] == integration]
     return render(request, "workflows.html", user=user, items=items, templates_list=tpl, show_templates=bool(modeles)
                   or not items, integration=integration, integrations=automations.INTEGRATIONS, nav="flux")
 
@@ -677,9 +515,8 @@ def reports_csv(request: Request, q: str = "", nb: str = "", intervenant: str = 
 
 @router.get("/outils")
 def tools(request: Request):
-    # Outils IA retirés : « Importer » et « Enregistrer » font la même chose depuis « Nouvelle réunion ».
-    account.require_user(request)
-    return go("/reunions")
+    user = account.require_user(request)
+    return render(request, "tools.html", user=user, nav="outils")
 
 
 @router.get("/parrainage")
@@ -716,24 +553,21 @@ def settings_page(request: Request, onglet: str = "profil"):
     integrations = {r["kind"]: db.jload(r["config_json"], {}) for r in
                     db.q("SELECT * FROM integrations WHERE user_id=?", (user["id"],))}
     return render(request, "settings.html", user=user, onglet=onglet, team=team, members=members, invites=invites,
-                  payments=payments, status=settings.platform_status(), integrations=integrations, nav={"integrations": "integrations", "facturation": "facturation"}.get(onglet, "parametres"),
+                  payments=payments, status=settings.platform_status(), integrations=integrations, nav="parametres",
                   plan=billing.PLANS[billing.effective_plan(user)], plans=billing.PLANS,
                   prefs=db.jload(user["settings_json"], {}))
 
 
 @router.post("/parametres/profil")
 def save_profile(request: Request, name: str = Form(...), language: str = Form("fr"), voice: str = Form("female"),
-                 phone: str = Form(""), whatsapp_auto: str = Form(""), keep_private: str = Form(""),
-                 email_report: str = Form(""), email_report_to: str = Form("")):
+                 phone: str = Form(""), whatsapp_auto: str = Form(""), keep_private: str = Form("")):
     user = account.require_user(request)
     phone = "".join(c for c in phone if c.isdigit())
     if phone and db.q1("SELECT 1 FROM users WHERE phone=? AND id != ?", (phone, user["id"])):
         flash(request, "Ce numéro WhatsApp est déjà relié à un autre compte.", "warn")
         return go("/parametres?onglet=profil")
     prefs = db.jload(user["settings_json"], {})
-    extra = ", ".join(e.strip() for e in email_report_to.replace(";", ",").split(",") if "@" in e)[:500]
-    prefs.update(whatsapp_auto=bool(whatsapp_auto), keep_private=bool(keep_private),
-                 email_report=bool(email_report), email_report_to=extra)
+    prefs.update(whatsapp_auto=bool(whatsapp_auto), keep_private=bool(keep_private))
     db.ex("UPDATE users SET name=?, language=?, voice=?, phone=?, settings_json=? WHERE id=?",
           (name.strip()[:80], language if language in ("fr", "en", "sw", "wo") else "fr",
            voice if voice in ("female", "male") else "female", phone or None, json.dumps(prefs), user["id"]))

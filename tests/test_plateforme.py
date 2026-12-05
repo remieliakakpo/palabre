@@ -36,9 +36,8 @@ def client(env, email="awa@test.ci", name="Awa Diallo", bonus=True):
     r = c.post("/inscription", data={"name": name, "email": email, "password": "motdepasse1"}, follow_redirects=False)
     if r.status_code != 303:  # déjà inscrit
         c.post("/connexion", data={"email": email, "password": "motdepasse1"})
-    from web import db
-    db.ex("UPDATE users SET verified_at=1 WHERE email=? AND verified_at IS NULL", (email,))  # testé à part
     if bonus:  # les quotas sont testés à part
+        from web import db
         db.ex("UPDATE users SET bonus_meetings=1000, bonus_credits=1000 WHERE email=?", (email,))
     return c
 
@@ -77,23 +76,19 @@ def test_upload_report_voice_and_pages(env):
     m = db.q1("SELECT * FROM meetings WHERE id=?", (mid,))
     assert json.loads(m["report_json"])["decisions"]
     assert Path(m["audio_path"]).exists()  # rapport lu à voix haute
-    assert m["title"].startswith("Comité de direction")  # titre trouvé automatiquement
-    for _ in range(50):  # l'audio d'origine est supprimé juste après les envois automatiques
-        if not list((env["data"] / "uploads").glob(f"{mid}_*")):
-            break
-        time.sleep(0.1)
-    assert not list((env["data"] / "uploads").glob(f"{mid}_*"))
+    assert m["title"].startswith("Réunion de chantier")  # titre trouvé automatiquement
+    assert not list((env["data"] / "uploads").glob(f"{mid}_*"))  # l'audio d'origine est supprimé
     assert db.q("SELECT * FROM action_items WHERE meeting_id=?", (mid,))
     for tab in ("rapport", "ia", "transcription", "flux", "notes", "liees"):
         assert c.get(f"/reunions/{mid}?onglet={tab}").status_code == 200
-    for path in ("/reunions", "/reunions?vue=resumes", "/recherche?q=Dakar", "/recherche", "/partages", "/archive",
+    for path in ("/reunions", "/reunions?vue=resumes", "/recherche?q=dalle", "/recherche", "/partages", "/archive",
                  "/actions", "/espaces", "/chat", "/invites", "/invites?onglet=explorer", "/invites?onglet=equipe",
                  "/flux", "/flux?modeles=1&integration=Slack", "/rapports", "/rapports?nb=4", "/outils",
                  "/parrainage", "/enregistrer", "/tarifs"):
         assert c.get(path).status_code == 200, path
     for tab in ("profil", "extension", "integrations", "equipe", "facturation", "donnees"):
         assert c.get(f"/parametres?onglet={tab}").status_code == 200
-    assert "Dakar" in c.get("/recherche?q=Dakar").text
+    assert "dalle" in c.get("/recherche?q=dalle").text
     assert c.get(f"/reunions/{mid}/audio").status_code == 200
     for fmt in ("txt", "md", "srt", "json", "doc"):
         r = c.get(f"/reunions/{mid}/export?format={fmt}")
@@ -163,7 +158,7 @@ def test_live_recording_and_bot(env):
 
 def test_spaces_chat_prompts_workflows(env):
     c = client(env)
-    r = c.post("/espaces", data={"name": "Chantier Cocody", "icon": "🏗", "members": "koffi@test.ci", "auto_rule": "comité",
+    r = c.post("/espaces", data={"name": "Chantier Cocody", "icon": "🏗", "members": "koffi@test.ci", "auto_rule": "chantier",
                                  "can_add": "on"}, follow_redirects=False)
     sid = int(r.headers["location"].split("/")[-1])
     wf = c.post("/flux", data={"name": "Courriel", "template": "mail_moi"}, follow_redirects=False)
@@ -261,154 +256,4 @@ def test_extension_token_auth(env):
 def test_english_interface(env):
     c = client(env)
     c.get("/lang/en")
-    assert "Meetings" in c.get("/reunions").text
-
-
-def test_login_returns_to_exact_page(env):
-    c = env["TestClient"](env["app"])
-    r = c.get("/parametres?onglet=extension", follow_redirects=False)
-    assert r.status_code == 303 and "suite=%2Fparametres%3Fonglet%3Dextension" in r.headers["location"]
-    client(env, email="retour@test.ci")
-    c2 = env["TestClient"](env["app"])
-    r = c2.post("/connexion", data={"email": "retour@test.ci", "password": "motdepasse1",
-                                     "suite": "/parametres?onglet=extension"}, follow_redirects=False)
-    assert r.headers["location"] == "/parametres?onglet=extension"
-    assert c2.get("/reunions", follow_redirects=False).status_code == 200  # la session tient d'une page à l'autre
-
-
-def test_session_survives_new_instance(env):
-    """Sur Vercel, une requête peut tomber sur une instance qui n'a pas le compte : la session doit tenir."""
-    from web import db
-    c = client(env, email="vercel@test.ci", name="Kofi Mensah")
-    db.ex("DELETE FROM users WHERE email=?", ("vercel@test.ci",))  # simule une autre instance, base vide
-    r = c.get("/reunions", follow_redirects=False)
-    assert r.status_code == 200 and "Kofi Mensah" in r.text
-    assert c.get("/parametres", follow_redirects=False).status_code == 200
-    # un autre compte qui a pris le même numéro sur cette instance ne doit jamais être servi à sa place
-    uid = db.q1("SELECT id FROM users WHERE email=?", ("vercel@test.ci",))["id"]
-    db.ex("DELETE FROM users WHERE id=?", (uid,))
-    db.ex("INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
-          (uid, "intrus@test.ci", "Intrus", "x$y$z", db.now()))
-    r = c.get("/reunions", follow_redirects=False)
-    assert r.status_code == 200 and "Kofi Mensah" in r.text and "Intrus" not in r.text
-
-
-def test_exports_pdf_chat_and_email_report(env):
-    c = client(env, "export@test.ci", "Fatou Diop")
-    mid = upload(c, env)
-    assert wait_ready(c, mid)["status"] == "ready"
-    from web import db
-    rep = json.loads(db.q1("SELECT report_json FROM meetings WHERE id=?", (mid,))["report_json"])
-    assert [t["title"] for t in rep["topics"]][:2] == ["Résultats du trimestre", "Ouverture du bureau de Dakar"]
-    page = c.get(f"/reunions/{mid}").text
-    assert "Sujets abordés" in page and "Voix féminine" in page and "Voix masculine" in page
-    pdf = c.get(f"/reunions/{mid}/export?format=pdf")
-    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and "pdf" in pdf.headers["content-disposition"]
-    assert "Sujets abordés" in c.get(f"/reunions/{mid}/export?format=doc").text
-    # Rapport envoyé automatiquement par e-mail (activé par défaut), PDF joint
-    outbox = env["data"] / "outbox"
-    mails = [p.read_text() for p in outbox.glob("*.txt")] if outbox.exists() else []
-    assert any("To: export@test.ci" in m and "Attachments:" in m and ".pdf" in m for m in mails)
-    # Désactivation dans les paramètres
-    c.post("/parametres/profil", data={"name": "Fatou Diop", "language": "fr", "voice": "female", "phone": "",
-                                        "email_report_to": "dg@test.ci"})
-    prefs = json.loads(db.q1("SELECT settings_json FROM users WHERE email='export@test.ci'")["settings_json"])
-    assert prefs["email_report"] is False and prefs["email_report_to"] == "dg@test.ci"
-    # Export du fil de discussion de l'Assistant IA
-    chat = c.post("/api/chat", json={"meeting_ids": [mid]}).json()["id"]
-    c.post(f"/api/chat/{chat}/messages", json={"body": "Qu'a-t-on décidé ?"})
-    assert "Exporter la discussion" in c.get(f"/chat/{chat}").text
-    assert c.get(f"/chat/{chat}/export?format=pdf").content.startswith(b"%PDF")
-    txt = c.get(f"/chat/{chat}/export?format=txt").text
-    assert "Qu'a-t-on décidé ?" in txt and "Assistant IA" in txt
-    assert "<h1>" in c.get(f"/chat/{chat}/export?format=doc").text
-    other = client(env, "autre@test.ci", "Autre")
-    assert other.get(f"/chat/{chat}/export?format=txt").status_code == 404
-
-
-def test_menu_dashboard_and_agenda(env):
-    c = client(env, "agenda@test.ci", "Serge Bamba")
-    home = c.get("/accueil")
-    assert home.status_code == 200
-    for label in ("Accueil", "Mes réunions", "Agenda", "Actions à suivre", "Espaces", "Partagé avec moi", "Assistant IA",
-                  "Modèles de compte rendu", "Automatisations", "Intégrations", "Statistiques", "Paramètres",
-                  "Forfait et paiement", "Aide", "Rechercher partout"):
-        assert label in home.text, label
-    assert c.get("/", follow_redirects=False).headers["location"] == "/accueil"
-    when = int((time.time() + 2 * 3600) * 1000)
-    r = c.post("/agenda", data={"meeting_url": "https://zoom.us/j/123", "title": "Comité mensuel", "when_ts": str(when)},
-               follow_redirects=False)
-    assert r.status_code == 303
-    from web import db
-    m = db.q1("SELECT * FROM meetings WHERE title='Comité mensuel'")
-    assert m["status"] == "scheduled" and abs(m["scheduled_at"] - when / 1000) < 1
-    assert "Comité mensuel" in c.get("/agenda").text and "Comité mensuel" in c.get("/accueil").text
-    assert "Comité mensuel" not in c.get("/reunions").text  # pas dans la liste avant d'avoir eu lieu
-    # Date passée refusée, puis annulation
-    c.post("/agenda", data={"meeting_url": "https://zoom.us/j/9", "title": "Trop tard", "when_ts": "1000"})
-    assert not db.q1("SELECT 1 FROM meetings WHERE title='Trop tard'")
-    c.post(f"/agenda/{m['id']}/annuler")
-    assert not db.q1("SELECT 1 FROM meetings WHERE id=?", (m["id"],))
-    # Badge des actions ouvertes dans le menu
-    mid = upload(c, env)
-    wait_ready(c, mid)
-    assert '<span class="badge">3</span>' in c.get("/accueil").text
-
-
-def test_free_plan_protection(env):
-    import re
-    from web import db
-    tc = env["TestClient"]
-    # Adresse jetable refusée
-    c = tc(env["app"])
-    r = c.post("/inscription", data={"name": "X", "email": "x@yopmail.com", "password": "motdepasse1"})
-    assert "temporaires" in r.text and not db.q1("SELECT 1 FROM users WHERE email='x@yopmail.com'")
-    # Inscription : le forfait gratuit attend le code
-    dev = "a" * 32 + "." + "b" * 64
-    r = c.post("/inscription", data={"name": "Jacques Kouassi", "email": "jk@entreprise.ci", "password": "motdepasse1",
-                                     "fp": dev}, follow_redirects=False)
-    assert r.headers["location"].startswith("/verifier")
-    page = c.get("/verifier").text
-    assert "Activez votre forfait gratuit" in page and "WhatsApp" in page
-    with env["sample"].open("rb") as fh:  # aucune réunion avant l'activation
-        r = c.post("/reunions/importer", files={"file": ("n.ogg", fh, "audio/ogg")}, data={"language": "fr"},
-                   follow_redirects=False)
-    assert r.headers["location"] == "/verifier"
-    # Code par WhatsApp (affiché en mode démonstration)
-    r = c.post("/verifier/envoyer", data={"channel": "whatsapp", "phone": "+225 07 11 22 33 44"})
-    code = re.search(r"votre code est (\d{6})", r.text).group(1)
-    assert "Code incorrect" in c.post("/verifier/code", data={"code": "000000" if code != "000000" else "111111"}).text
-    r = c.post("/verifier/code", data={"code": code}, follow_redirects=False)
-    assert r.headers["location"].startswith("/accueil")
-    u = db.q1("SELECT * FROM users WHERE email='jk@entreprise.ci'")
-    assert u["verified_at"] and u["verify_target"] == "2250711223344" and u["phone"] == "2250711223344"
-    mid = upload(c, env)
-    assert wait_ready(c, mid)["status"] == "ready"
-    # Même numéro sur un autre compte : refusé ; e-mail : accepté
-    c2 = tc(env["app"])
-    c2.post("/inscription", data={"name": "Fatou", "email": "fd@entreprise.ci", "password": "motdepasse1", "fp": ""})
-    r = c2.post("/verifier/envoyer", data={"channel": "whatsapp", "phone": "225 07 11 22 33 44"})
-    assert "déjà servi" in r.text
-    r = c2.post("/verifier/envoyer", data={"channel": "email"})
-    code = re.search(r"votre code est (\d{6})", r.text).group(1)
-    assert any("fd@entreprise.ci" in p.read_text() and code in p.read_text() for p in (env["data"] / "outbox").glob("*.txt"))
-    c2.post("/verifier/code", data={"code": code})
-    assert db.q1("SELECT verify_channel FROM users WHERE email='fd@entreprise.ci'")["verify_channel"] == "email"
-    # Même appareil : le forfait gratuit est refusé, le payant reste possible
-    c3 = tc(env["app"])
-    c3.post("/inscription", data={"name": "Serge", "email": "sb@entreprise.ci", "password": "motdepasse1", "fp": dev})
-    u3 = db.q1("SELECT * FROM users WHERE email='sb@entreprise.ci'")
-    assert u3["free_blocked"] == 1
-    assert "existe déjà sur cet appareil" in c3.get("/verifier").text
-    assert "existe déjà sur cet appareil" in c3.post("/verifier/envoyer", data={"channel": "email"}).text
-    db.ex("UPDATE users SET plan='pro', plan_until=? WHERE id=?", (time.time() + 86400 * 30, u3["id"]))
-    mid = upload(c3, env)
-    assert wait_ready(c3, mid)["status"] == "ready"
-    # Trop d'essais
-    c4 = tc(env["app"])
-    c4.post("/inscription", data={"name": "Awa", "email": "awa2@entreprise.ci", "password": "motdepasse1"})
-    c4.post("/verifier/envoyer", data={"channel": "email"})
-    for _ in range(5):
-        c4.post("/verifier/code", data={"code": "999999"})
-    import html
-    assert "Trop d'essais" in html.unescape(c4.post("/verifier/code", data={"code": "999999"}).text)
+    assert "My meetings" in c.get("/reunions").text

@@ -14,5 +14,5 @@
   <td contenteditable data-f="owner">{{ a.owner }}</td><td contenteditable data-f="task">{{ a.task }}</td><td contenteditable data-f="due">{{ a.due }}</td>
   <td><a href="/reunions/{{ a.meeting_id }}">{{ a.title }}</a><br><small class="muted">{{ a.started_at|date('%d/%m/%Y') }}</small></td></tr>{% endfor %}
 </tbody></table></div>
-{% else %}<div class="empty"><h2>{{ _("Rien à suivre ici") }}</h2><p>{{ _("Les actions relevées dans vos réunions (qui fait quoi, pour quand) s'affichent ici.") }}</p></div>{% endif %}
+{% else %}<div class="empty"><div class="big">☑</div><h2>{{ _("Rien à suivre ici") }}</h2><p>{{ _("Les actions relevées dans vos réunions (qui fait quoi, pour quand) s'affichent ici.") }}</p></div>{% endif %}
 {% endblock %}

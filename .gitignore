@@ -1,7 +1,5 @@
-.env
-.env.*
-!.env.example
 data/
+.env
 __pycache__/
 *.pyc
 .pytest_cache/

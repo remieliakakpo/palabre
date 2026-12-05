@@ -8,7 +8,6 @@ import html
 import json
 import logging
 import time
-from urllib.parse import quote
 from pathlib import Path
 
 import markdown as md_lib
@@ -16,7 +15,6 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -72,13 +70,9 @@ def _initials(name: str | None) -> str:
     return "".join(p[0] for p in parts[:2]).upper() or "?"
 
 
-def _icon(name: str) -> Markup:
-    return Markup(f'<svg class="i" aria-hidden="true"><use href="#i-{name}"/></svg>')
-
-
 templates.env.filters.update(md=_md, date=_date, longdate=_longdate, minutes=_minutes, ts=fmt_ts,
                              initials=_initials, fromjson=lambda s: db.jload(s, {}))
-templates.env.globals.update(icon=_icon, settings=settings, PLATFORMS={
+templates.env.globals.update(settings=settings, PLATFORMS={
     "meet": "Google Meet", "zoom": "Zoom", "teams": "Microsoft Teams", "whatsapp": "WhatsApp",
     "upload": "Fichier importé", "inperson": "En présentiel", "bot": "Robot de réunion", "text": "Transcription importée"})
 
@@ -88,16 +82,10 @@ def render(request: Request, template: str, status_code: int = 200, **ctx) -> HT
     lang = (user or {}).get("language") or request.session.get("lang") or "fr"
     extra = {"request": request, "user": user, "lang": lang, "_": i18n.translator(lang),
              "flash": request.session.pop("flash", None), "path": request.url.path}
-    if user and request.session.get("uid") == user["id"]:
-        snap = {k: user.get(k) for k in account._SNAP_FIELDS}
-        if request.session.get("u") != snap:  # garde la copie du cookie à jour (profil, forfait…)
-            account.remember(request, user)
     if user:
         extra["limits"] = account.limits(user)
         extra["usage"] = account.usage(user)
-        extra["open_actions"] = db.q1(
-            "SELECT COUNT(*) AS n FROM action_items a JOIN meetings m ON m.id=a.meeting_id "
-            "WHERE m.user_id=? AND m.archived=0 AND a.done=0", (user["id"],))["n"]
+        extra["nps_due"] = _nps_due(user)
     return templates.TemplateResponse(request, template, {**extra, **ctx}, status_code=status_code)
 
 
@@ -121,22 +109,12 @@ async def http_error(request: Request, exc: StarletteHTTPException):
     if wants_json:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     if exc.status_code == 401:
-        nxt = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-        return RedirectResponse(f"/connexion?suite={quote(nxt, safe='')}", status_code=303)
+        return RedirectResponse(f"/connexion?suite={request.url.path}", status_code=303)
     return render(request, "error.html", status_code=exc.status_code, code=exc.status_code, detail=exc.detail)
 
 
 @app.exception_handler(account.QuotaError)
 async def quota_error(request: Request, exc: account.QuotaError):
-    user = account.current_user(request)
-    if user and account.limits(user).get("locked"):
-        blocked = user.get("free_blocked")
-        msg = ("Un compte gratuit existe déjà sur cet appareil : choisissez un forfait payant pour continuer."
-               if blocked else "Activez d'abord votre forfait gratuit avec le code reçu par WhatsApp ou par e-mail.")
-        if request.url.path.startswith("/api/"):
-            return JSONResponse({"detail": msg, "verify": not blocked, "upgrade": bool(blocked)}, status_code=402)
-        flash(request, msg, "warn")
-        return RedirectResponse("/tarifs" if blocked else "/verifier", status_code=303)
     msg = ("Vous avez utilisé toutes les réunions de votre forfait ce mois-ci." if exc.what == "meetings"
            else "Vous avez utilisé tous vos crédits IA ce mois-ci.")
     if request.url.path.startswith("/api/"):

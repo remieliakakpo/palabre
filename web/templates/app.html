@@ -4,61 +4,60 @@
 {% set n = nav|default('') %}
 <div class="shell">
   <aside class="side" id="side">
-    <a class="logo" href="/accueil"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
-    <div class="row" style="padding:0 0 12px">
+    <a class="logo" href="/reunions"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
+    <div class="row" style="padding:0 4px 10px">
       <div class="menu grow" data-menu>
-        <button class="btn primary" style="width:100%;justify-content:center" data-toggle>{{ icon("plus") }} {{ _("Nouvelle réunion") }}</button>
+        <button class="btn accent" style="width:100%;justify-content:center" data-toggle>＋ {{ _("Nouvelle réunion") }}</button>
         <div class="pop" style="left:0;right:auto">
-          <a href="/enregistrer">{{ icon("mic") }} {{ _("Enregistrer maintenant") }}</a>
-          <button data-open="dlg-upload">{{ icon("upload") }} {{ _("Importer un fichier") }}</button>
-          <button data-open="dlg-bot">{{ icon("video") }} {{ _("Inviter le robot dans une visio") }}</button>
+          <a href="/enregistrer">🎙️ {{ _("Enregistrer maintenant (sur place ou au téléphone)") }}</a>
+          <button data-open="dlg-upload">⬆️ {{ _("Importer un audio, une vidéo ou une transcription") }}</button>
+          <button data-open="dlg-bot">🤖 {{ _("Envoyer le robot dans une réunion Zoom, Meet ou Teams") }}</button>
+          <a href="/parametres?onglet=extension">🧩 {{ _("Transcrire en direct avec l'extension") }}</a>
+          <a href="/parametres?onglet=profil#whatsapp">💬 {{ _("Envoyer une note vocale sur WhatsApp") }}</a>
         </div>
       </div>
     </div>
-    <form class="side-search" method="get" action="/recherche" role="search">{{ icon("search") }}<input type="search" name="q" placeholder="{{ _('Rechercher partout') }}" aria-label="{{ _('Rechercher partout') }}"></form>
     <nav class="nav">
-      <a href="/accueil" class="{{ 'on' if n=='accueil' }}">{{ icon("home") }}{{ _("Accueil") }}</a>
-      <a href="/reunions" class="{{ 'on' if n in ('reunions', 'recherche', 'archive') }}">{{ icon("list") }}{{ _("Mes réunions") }}</a>
-      <a href="/agenda" class="{{ 'on' if n=='agenda' }}">{{ icon("calendar") }}{{ _("Agenda") }}</a>
-      <a href="/actions" class="{{ 'on' if n=='actions' }}">{{ icon("check-square") }}{{ _("Actions à suivre") }}{% if open_actions %}<span class="badge">{{ open_actions }}</span>{% endif %}</a>
-      <div class="grp">{{ _("Équipe") }}</div>
-      <a href="/espaces" class="{{ 'on' if n=='espaces' }}">{{ icon("folder") }}{{ _("Espaces") }}</a>
-      <a href="/partages" class="{{ 'on' if n=='partages' }}">{{ icon("share") }}{{ _("Partagé avec moi") }}</a>
-      <div class="grp">{{ _("Intelligence") }}</div>
-      <a href="/chat" class="{{ 'on' if n=='chat' }}">{{ icon("chat") }}{{ _("Assistant IA") }}</a>
-      <a href="/invites" class="{{ 'on' if n=='invites' }}">{{ icon("book") }}{{ _("Modèles de compte rendu") }}</a>
-      <div class="grp">{{ _("Outils") }}</div>
-      <a href="/flux" class="{{ 'on' if n=='flux' }}">{{ icon("flow") }}{{ _("Automatisations") }}</a>
-      <a href="/parametres?onglet=integrations" class="{{ 'on' if n=='integrations' }}">{{ icon("plug") }}{{ _("Intégrations") }}</a>
-      <a href="/rapports" class="{{ 'on' if n=='rapports' }}">{{ icon("chart") }}{{ _("Statistiques") }}</a>
-      <div class="grp">{{ _("Compte") }}</div>
-      <a href="/parametres" class="{{ 'on' if n in ('parametres', 'parrainage') }}">{{ icon("settings") }}{{ _("Paramètres") }}</a>
-      <a href="/parametres?onglet=facturation" class="{{ 'on' if n=='facturation' }}">{{ icon("card") }}{{ _("Forfait et paiement") }}</a>
-      <a href="/aide" class="{{ 'on' if n=='aide' }}">{{ icon("help") }}{{ _("Aide") }}</a>
+      <a href="/recherche" class="{{ 'on' if n=='recherche' }}"><span class="ico">⌕</span>{{ _("Recherche") }}</a>
+      <a href="/reunions" class="{{ 'on' if n=='reunions' }}"><span class="ico">▤</span>{{ _("Mes réunions") }}</a>
+      <a href="/actions" class="{{ 'on' if n=='actions' }}"><span class="ico">☑</span>{{ _("Actions à suivre") }}</a>
+      <a href="/partages" class="{{ 'on' if n=='partages' }}"><span class="ico">⇄</span>{{ _("Partagé avec moi") }}</a>
+      <a href="/espaces?filtre=partages" class="sub">{{ _("Voir les espaces partagés") }}</a>
+      <a href="/espaces" class="{{ 'on' if n=='espaces' }}"><span class="ico">#</span>{{ _("Espaces") }}</a>
+      <a href="/chat" class="{{ 'on' if n=='chat' }}"><span class="ico">✦</span>{{ _("Chat IA") }}</a>
+      <a href="/invites" class="{{ 'on' if n=='invites' }}"><span class="ico">✎</span>{{ _("Invites IA") }}</a>
+      <a href="/flux" class="{{ 'on' if n=='flux' }}"><span class="ico">⇢</span>{{ _("Flux de travail") }}</a>
+      <a href="/rapports" class="{{ 'on' if n=='rapports' }}"><span class="ico">▥</span>{{ _("Rapports") }}</a>
+      <a href="/outils" class="{{ 'on' if n=='outils' }}"><span class="ico">⚒</span>{{ _("Outils IA") }}</a>
+      <a href="/archive" class="{{ 'on' if n=='archive' }}"><span class="ico">⌧</span>{{ _("Archive") }}</a>
+      <hr>
+      <a href="/parrainage" class="{{ 'on' if n=='parrainage' }}"><span class="ico">🎁</span>{{ _("Réunions gratuites") }}</a>
+      <a href="/parametres" class="{{ 'on' if n=='parametres' }}"><span class="ico">⚙</span>{{ _("Paramètres") }}</a>
     </nav>
     <div class="usage-card">
-      <div><b style="color:var(--ink)">{{ _("Forfait") }} {{ {'free': _('gratuit'), 'pro': 'Pro', 'team': _('Équipe'), 'business': 'Business'}.get(limits.plan, limits.plan) }}</b></div>
-      {% if limits.locked %}
-        <div>{{ _("Pas encore activé") }}</div>
-        {% if user.free_blocked %}<a class="up" href="/tarifs">{{ _("Choisir un forfait") }}</a>{% else %}<a class="up" href="/verifier">{{ _("Activer avec un code") }}</a>{% endif %}
-      {% elif limits.meetings %}
+      <div class="row" style="justify-content:space-between"><b>{{ _("Utilisation du forfait") }}</b>
+        <span class="pill" style="background:transparent;color:inherit">{{ limits.plan|upper }}</span></div>
+      {% if limits.meetings %}
         <div>{{ _("{u} sur {l} réunions ce mois-ci", u=usage.meetings, l=limits.meetings) }}</div>
         <div class="bar"><i style="width:{{ [100, (100*usage.meetings/limits.meetings)|round]|min }}%"></i></div>
-      {% else %}<div>{{ _("Réunions illimitées") }}</div>{% endif %}
-      {% if limits.credits and not limits.locked %}
+      {% else %}<div>{{ _("Réunions illimitées") }} · {{ usage.meetings }}</div><div class="bar"><i style="width:100%"></i></div>{% endif %}
+      {% if limits.credits %}
         <div>{{ _("{u} sur {l} crédits IA utilisés", u=usage.credits, l=limits.credits) }}</div>
         <div class="bar"><i style="width:{{ [100, (100*usage.credits/limits.credits)|round]|min }}%"></i></div>
-      {% endif %}
-      {% if limits.plan in ('free', 'pro') and not limits.locked %}<a class="up" href="/tarifs">{{ _("Passer au forfait supérieur") }}</a>{% endif %}
+      {% else %}<div>{{ _("Crédits IA illimités") }}</div>{% endif %}
+      {% if limits.plan in ('free', 'pro') %}<a class="btn accent sm" style="width:100%;justify-content:center;margin-top:4px" href="/tarifs">⚡ {{ _("Passer au forfait supérieur") }}</a>{% endif %}
     </div>
-    <div class="small-links"><a href="/parrainage">{{ icon("gift") }} {{ _("Réunions gratuites") }}</a></div>
     <a class="me" href="/parametres"><span class="avatar">{{ user.name|initials }}</span>
-      <span style="min-width:0"><b style="display:block;font-weight:500">{{ user.name }}</b><small style="overflow:hidden;text-overflow:ellipsis;display:block">{{ user.email }}</small></span></a>
+      <span style="min-width:0"><b style="display:block">{{ user.name }}</b><small style="color:inherit;opacity:.75;overflow:hidden;text-overflow:ellipsis;display:block">{{ user.email }}</small></span></a>
   </aside>
   <div class="main">
+    {% if not user.phone %}
+    <div class="banner"><span>💬 {{ _("Reliez votre numéro WhatsApp pour envoyer des notes vocales et recevoir vos rapports lus à voix haute.") }}</span>
+      <a class="btn sm" href="/parametres?onglet=profil#whatsapp">{{ _("Relier") }}</a></div>
+    {% endif %}
     {% if flash %}<div class="flash {{ flash.kind }}">{{ _(flash.message) }}</div>{% endif %}
     <div class="topbar">
-      <button class="icon-btn burger" data-burger aria-label="Menu">{{ icon("menu") }}</button>
+      <button class="icon-btn burger" data-burger aria-label="Menu">☰</button>
       {% block topbar %}<h1>{{ _(title) }}</h1>{% endblock %}
     </div>
     <div class="content">{% block content %}{% endblock %}</div>
@@ -66,7 +65,7 @@
 </div>
 
 <dialog id="dlg-upload"><form method="post" action="/reunions/importer" enctype="multipart/form-data" data-upload>
-  <div class="dh"><h2>{{ _("Importer un enregistrement") }}</h2><button type="button" class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
+  <div class="dh"><h2>{{ _("Importer un enregistrement") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
   <div class="db">
     <p class="muted">{{ _("Audio, vidéo (mp3, m4a, ogg, wav, mp4, webm…) ou transcription déjà écrite (.txt, .vtt, .srt).") }}</p>
     <input type="file" name="file" required accept="audio/*,video/*,.txt,.vtt,.srt,.m4a,.opus">
@@ -81,7 +80,7 @@
   </div></form></dialog>
 
 <dialog id="dlg-bot"><form data-bot>
-  <div class="dh"><h2>{{ _("Envoyer le robot de prise de notes") }}</h2><button type="button" class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
+  <div class="dh"><h2>{{ _("Envoyer le robot de prise de notes") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
   <div class="db">
     <p class="muted">{{ _("Le robot rejoint la réunion comme un participant, transcrit avec le nom de chacun, et vous prévient quand le rapport est prêt.") }}</p>
     <label>{{ _("Lien de la réunion") }}</label><input type="url" name="meeting_url" required placeholder="https://meet.google.com/abc-defg-hij">
@@ -90,4 +89,6 @@
     <div class="row" style="justify-content:flex-end"><button class="btn primary">{{ _("Envoyer le robot") }}</button></div>
   </div></form></dialog>
 
+{% include "_help.html" %}
+{% if nps_due %}{% include "_nps.html" %}{% endif %}
 {% endblock %}

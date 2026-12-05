@@ -1,184 +1,42 @@
 {% extends "base.html" %}
-{% block title %}{{ settings.brand_name }} · {{ _("Transcription et comptes rendus de réunion") }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/landing.css">{% endblock %}
 {% block body %}
-{% set wave = [40,70,55,90,60,35,75,50,85,45,65,95,55,30,70,80,45,60,90,40,65,50,75,35,85,55,70,45] %}
-<div class="lp">
-<header class="site"><div class="in">
-  <a class="logo" href="/"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a>
-  <nav><a class="hide-s" href="#comment">{{ _("Comment ça marche") }}</a><a class="hide-s" href="#rapport">{{ _("Rapports") }}</a><a class="hide-s" href="#tarifs">{{ _("Tarifs") }}</a>
-    <a class="lang" href="/lang/{{ 'en' if lang == 'fr' else 'fr' }}">{{ 'EN' if lang == 'fr' else 'FR' }}</a>
-    {% if user %}<a class="btn primary" href="/accueil">{{ _("Mon espace") }}</a>{% else %}<a href="/connexion">{{ _("Se connecter") }}</a><a class="btn primary hide-s" href="/inscription">{{ _("Essayer gratuitement") }}</a>{% endif %}</nav>
-</div></header>
-
-<section class="hero"><div class="in hero-grid">
+{% include "_pub.html" %}
+<section class="hero">
   <div>
-    <span class="eyebrow">{{ _("Transcription et comptes rendus de réunion") }}</span>
-    <h1>{{ _("Chaque réunion,") }} <em>{{ _("transcrite et résumée.") }}</em></h1>
-    <p class="lead">{{ _("Palabre transcrit tout ce qui se dit, en indiquant qui parle. Puis il rédige un rapport général organisé par sujet, à consulter sur la plateforme ou à télécharger en Word et en PDF.") }}</p>
-    <div class="cta"><a class="btn primary" href="/inscription">{{ _("Essayer gratuitement") }}</a><a class="btn" href="#comment">{{ _("Voir comment ça marche") }}</a></div>
-    <p class="fine">{{ _("Abonnement par Mobile Money ou par carte. Sans engagement.") }}</p>
-    <div class="platforms"><span>Google Meet</span><span>Zoom</span><span>Microsoft Teams</span><span>Webex</span><span>WhatsApp</span><span>{{ _("Réunion en salle") }}</span><span>{{ _("Fichier audio ou vidéo") }}</span></div>
+    <span class="pill tag">🇨🇮 🇸🇳 🇨🇲 🇨🇩 🇰🇪 🇳🇬 {{ _("Pensé pour les entreprises africaines") }}</span>
+    <h1>{{ _("Vos réunions, transcrites, résumées et lues à voix haute.") }}</h1>
+    <p class="lead">{{ _("Google Meet, Zoom, Teams, réunions sur place ou notes vocales WhatsApp : recevez l'essentiel, les décisions et qui fait quoi, en texte et en audio, en français ou en anglais.") }}</p>
+    <div class="row"><a class="btn primary" href="/inscription" style="padding:.8em 1.4em">{{ _("Commencer gratuitement") }}</a><a class="btn" href="/tarifs">{{ _("Voir les tarifs") }}</a></div>
+    <p class="muted" style="font-size:.85rem">{{ _("Sans carte bancaire · Paiement Mobile Money ou carte · Annulable à tout moment") }}</p>
   </div>
-  <div class="demo" aria-label="{{ _('Démonstration : une réunion devient un compte rendu') }}">
-    <div class="demo-top"><span class="live">{{ _("Comité de direction mensuel") }}</span><span>{{ _("Transcription en direct") }}</span></div>
-    <div class="tlines">
-      <div class="tline"><span class="av">JK</span><div><b>Jacques Kouassi · {{ _("Directeur général") }}</b>{{ _("Le chiffre d'affaires du trimestre est en hausse de 12 %.") }}</div></div>
-      <div class="tline"><span class="av">FD</span><div><b>Fatou Diop · {{ _("Finances") }}</b>{{ _("Les charges aussi : on doit revoir le budget marketing.") }}</div></div>
-      <div class="tline"><span class="av">JK</span><div><b>Jacques Kouassi · {{ _("Directeur général") }}</b>{{ _("D'accord, on le réduit de 10 %. Fatou, tu prépares la note ?") }}</div></div>
-      <div class="tline"><span class="av">SB</span><div><b>Serge Bamba · {{ _("Commercial") }}</b>{{ _("Je présente le plan d'ouverture de Dakar lundi.") }}</div></div>
-    </div>
-    <div class="report-card">
-      <div class="row-between"><b style="font-size:13px">{{ _("Rapport général") }}</b><span class="dl"><span>Word</span><span>PDF</span></span></div>
-      <h4 style="margin-top:10px">{{ _("Sujet 1 · Résultats du trimestre") }}</h4><ul><li>{{ _("Chiffre d'affaires en hausse de 12 %.") }}</li></ul>
-      <h4>{{ _("Sujet 2 · Budget marketing") }}</h4><ul><li>{{ _("Décision : réduction de 10 %.") }}</li></ul>
-      <h4>{{ _("Qui fait quoi") }}</h4><ul style="margin:0"><li><b>Fatou Diop</b> : {{ _("note budgétaire, vendredi") }}</li><li><b>Serge Bamba</b> : {{ _("plan Dakar, lundi") }}</li></ul>
-    </div>
+  <div class="mock-screen">
+    <div class="row" style="justify-content:space-between"><b>{{ _("Point commercial hebdo") }}</b><span class="pill">42 min</span></div>
+    <div class="player" style="margin:10px 0"><b>🔊 {{ _("Écouter le rapport") }}</b><span style="flex:1;height:6px;background:rgba(255,255,255,.3);border-radius:6px"><i style="display:block;width:35%;height:100%;background:var(--accent);border-radius:6px"></i></span><span>0:31 / 1:24</span></div>
+    <div class="report"><h3>📌 {{ _("À retenir") }}</h3><ul><li>{{ _("Les ventes d'Abidjan dépassent l'objectif de 12 %.") }}</li><li>{{ _("Le stock de Dakar sera vide dans deux semaines.") }}</li></ul>
+      <h3>☑ {{ _("Actions") }}</h3><ul><li><b>Aminata</b> : {{ _("commander 300 cartons") }} · {{ _("vendredi") }}</li><li><b>Koffi</b> : {{ _("relancer le client Orange") }} · {{ _("mardi") }}</li></ul></div>
   </div>
-</div>
-<div class="adire" aria-hidden="true"></div>
 </section>
-
-<div class="in"><div class="facts">
-  <div><b>{{ _("Qui parle") }}</b><span>{{ _("chaque phrase attribuée à la bonne personne") }}</span></div>
-  <div><b>{{ _("Par sujet") }}</b><span>{{ _("un rapport organisé selon les points discutés") }}</span></div>
-  <div><b>Word · PDF</b><span>{{ _("téléchargeable et envoyé par e-mail") }}</span></div>
-  <div><b>Mobile Money</b><span>{{ _("abonnement sans carte bancaire") }}</span></div>
-</div></div>
-
-<section class="band" id="comment"><div class="in">
-  <span class="eyebrow">{{ _("Comment ça marche") }}</span>
-  <h2 style="font-size:clamp(30px,4vw,46px);margin-top:12px;max-width:16em">{{ _("Trois étapes, aucune prise de notes.") }}</h2>
-  <div class="steps">
-    <div class="step"><span class="n">{{ _("Étape 1") }}</span><h3>{{ _("Vous enregistrez") }}</h3><p>{{ _("Palabre rejoint votre réunion en ligne, écoute la salle depuis un téléphone ou un ordinateur, ou reçoit un fichier déjà enregistré.") }}</p>
-      <div class="opts"><span>{{ _("Robot dans la visio") }}</span><span>{{ _("Extension Chrome") }}</span><span>{{ _("Téléphone en salle") }}</span><span>{{ _("Fichier audio ou vidéo") }}</span><span>{{ _("Note vocale WhatsApp") }}</span></div></div>
-    <div class="step"><span class="n">{{ _("Étape 2") }}</span><h3>{{ _("Palabre transcrit") }}</h3><p>{{ _("Tout est écrit mot pour mot, avec le nom de chaque intervenant : « Jacques a dit… », « Fatou a répondu… ». Français et anglais, accents d'Afrique compris.") }}</p></div>
-    <div class="step"><span class="n">{{ _("Étape 3") }}</span><h3>{{ _("Vous recevez le rapport") }}</h3><p>{{ _("Un rapport général, sujet par sujet : ce qui a été dit, les décisions, qui fait quoi. Envoyé par e-mail, à lire sur la plateforme, à télécharger en Word ou PDF, ou à écouter.") }}</p></div>
-  </div>
-</div></section>
-
-<section class="band sand" id="rapport"><div class="in split">
-  <div>
-    <span class="eyebrow">{{ _("Le cœur de Palabre") }}</span>
-    <h2>{{ _("Une transcription fidèle, puis un rapport clair.") }}</h2>
-    <p class="lead">{{ _("Retrouvez qui a dit quoi à chaque minute, puis le rapport qui en ressort, organisé selon les sujets réellement discutés.") }}</p>
-    <ul class="checks">
-      <li>{{ icon("check") }}{{ _("Chaque intervenant reconnu et nommé dans la transcription") }}</li>
-      <li>{{ icon("check") }}{{ _("Un rapport par sujet : résumé, décisions, actions, points en suspens") }}</li>
-      <li>{{ icon("check") }}{{ _("Envoyé automatiquement par e-mail, avec le PDF en pièce jointe") }}</li>
-      <li>{{ icon("check") }}{{ _("Téléchargement en Word et en PDF, ou partage par lien") }}</li>
-      <li>{{ icon("check") }}{{ _("Recherche dans toutes vos réunions passées") }}</li>
-    </ul>
-  </div>
-  <div class="doc" aria-label="{{ _('Aperçu du rapport téléchargeable') }}">
-    <div class="doc-bar"><span>Comite_de_direction_novembre.pdf</span><span class="dl"><span>Word</span><span>PDF</span></span></div>
-    <div class="doc-body">
-      <h3>{{ _("Comité de direction, 28 novembre") }}</h3>
-      <p class="doc-meta">{{ _("Participants") }} : Jacques Kouassi, Fatou Diop, Serge Bamba, Aminata Traoré · 54 min</p>
-      <h4>1. {{ _("Résultats du trimestre") }}</h4><p>{{ _("Le chiffre d'affaires progresse de 12 %, porté par Abidjan et Accra. Les charges augmentent de 9 %.") }}</p>
-      <h4>2. {{ _("Budget marketing") }}</h4><p>{{ _("Le comité décide de réduire le budget de 10 % jusqu'en mars.") }}</p>
-      <h4>3. {{ _("Ouverture du bureau de Dakar") }}</h4><p>{{ _("Le plan sera présenté lundi. Le recrutement de deux commerciaux est validé.") }}</p>
-      <h4>{{ _("Actions") }}</h4>
-      <table><tr><th>{{ _("Qui") }}</th><th>{{ _("Quoi") }}</th><th>{{ _("Pour quand") }}</th></tr><tr><td>Fatou Diop</td><td>{{ _("Note budgétaire") }}</td><td>{{ _("Vendredi") }}</td></tr><tr><td>Serge Bamba</td><td>{{ _("Plan Dakar") }}</td><td>{{ _("Lundi") }}</td></tr></table>
-    </div>
-  </div>
-</div></section>
-
-<section class="band"><div class="in">
-  <span class="eyebrow">{{ _("Compatible partout") }}</span>
-  <h2 style="font-size:clamp(30px,4vw,46px);margin-top:12px;max-width:18em">{{ _("Là où vous faites vos réunions, Palabre suit.") }}</h2>
-  <p class="lead" style="margin-top:14px">{{ _("Aucun changement d'habitude pour votre équipe.") }}</p>
-  <div class="plat-grid">
-    <div><b>{{ _("Visioconférences") }}</b><p>{{ _("Google Meet, Zoom, Microsoft Teams, Webex : le robot rejoint la réunion comme un participant.") }}</p></div>
-    <div><b>{{ _("Navigateur") }}</b><p>{{ _("L'extension Chrome et Edge transcrit en direct, sans robot visible.") }}</p></div>
-    <div><b>{{ _("Réunions en salle") }}</b><p>{{ _("Posez un téléphone sur la table : l'enregistreur web suffit, même avec une connexion faible.") }}</p></div>
-    <div><b>{{ _("WhatsApp et appels") }}</b><p>{{ _("Transférez une note vocale ou l'enregistrement d'un appel au numéro Palabre.") }}</p></div>
-    <div><b>{{ _("Tout autre outil") }}</b><p>{{ _("Importez le fichier audio ou vidéo de n'importe quelle plateforme : Skype, Jitsi, dictaphone…") }}</p></div>
-    <div><b>{{ _("Vos outils de travail") }}</b><p>{{ _("Envoi automatique par e-mail, vers Slack, Google Drive, Notion ou votre CRM.") }}</p></div>
-  </div>
-</div></section>
-
-<section class="band deep"><div class="in split">
-  <div>
-    <span class="eyebrow">{{ _("Le rapport lu à voix haute") }}</span>
-    <h2>{{ _("Pas le temps de lire ? Écoutez.") }}</h2>
-    <p class="lead">{{ _("Chaque rapport existe aussi en audio d'une minute et demie, avec une voix naturelle, masculine ou féminine. Pratique entre deux rendez-vous.") }}</p>
-  </div>
-  <div class="voices">
-    <div class="voice"><h3>{{ _("Voix féminine") }}</h3><p>{{ _("Posée, claire, en français") }}</p><div class="player"><span class="play">{{ icon("play") }}</span><span class="wave">{% for h in wave %}<i style="height:{{ h }}%"></i>{% endfor %}</span></div></div>
-    <div class="voice"><h3>{{ _("Voix masculine") }}</h3><p>{{ _("Grave, rythmée, en français") }}</p><div class="player"><span class="play">{{ icon("play") }}</span><span class="wave">{% for h in wave %}<i style="height:{{ h }}%"></i>{% endfor %}</span></div></div>
-  </div>
-</div></section>
-
-{% set who = [
-  ("Direction", "Des procès-verbaux de comité prêts le jour même.", "Décisions, responsables et échéances de chaque comité de direction ou conseil, avec la trace exacte de qui a dit quoi.",
-   "Exemple de rapport", ["Budget marketing réduit de 10 %", "Recrutement de deux commerciaux validé"], "Qui fait quoi", ["Fatou Diop : note budgétaire, vendredi"]),
-  ("Commercial", "Ne perdez plus un détail d'un rendez-vous client.", "Besoins, budget, objections et prochaines étapes sont relevés automatiquement, puis envoyés dans votre CRM.",
-   "Exemple de rapport", ["Budget annoncé : 4,5 millions FCFA", "Décideur : la directrice financière"], "Prochaine étape", ["Envoyer le devis avant vendredi"]),
-  ("Ressources humaines", "Des entretiens bien suivis, sans prendre de notes.", "Parcours, points forts, attentes et points de vigilance, avec les citations exactes du candidat.",
-   "Exemple de rapport", ["5 ans d'expérience en finance", "Disponible dans un mois"], "À vérifier", ["Références de l'employeur précédent"]),
-  ("Projets et conseil", "Des réunions de projet qui avancent vraiment.", "Points d'avancement, blocages et prochaines étapes par lot, partagés avec le client en PDF.",
-   "Exemple de rapport", ["Phase 2 livrée avec une semaine d'avance", "Blocage : accès aux données du client"], "Qui fait quoi", ["Aminata Traoré : relancer le client, mardi"]),
-  ("ONG et institutions", "Des comptes rendus d'atelier prêts pour les partenaires.", "Décisions, responsables et recommandations, dans un format clair à partager avec les bailleurs.",
-   "Exemple de rapport", ["3 régions retenues pour la phase 2", "Formation des relais en mars"], "Responsable", ["Coordination régionale"]),
-] %}
-<section class="band" id="equipes"><div class="in">
-  <span class="eyebrow">{{ _("Pour qui") }}</span>
-  <h2 style="font-size:clamp(30px,4vw,46px);margin-top:12px">{{ _("Pour toutes les équipes de l'entreprise.") }}</h2>
-  <div class="who-tabs" role="tablist">{% for w in who %}<button type="button" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" data-who="{{ loop.index0 }}">{{ _(w[0]) }}</button>{% endfor %}</div>
-  {% for w in who %}<div class="who-panel" data-who-panel="{{ loop.index0 }}" {{ '' if loop.first else 'hidden' }}>
-    <div><h3>{{ _(w[1]) }}</h3><p>{{ _(w[2]) }}</p></div>
-    <div class="mini-report"><h4>{{ _(w[3]) }}</h4><ul>{% for x in w[4] %}<li>{{ _(x) }}</li>{% endfor %}</ul><h4>{{ _(w[5]) }}</h4><ul style="margin:0">{% for x in w[6] %}<li>{{ _(x) }}</li>{% endfor %}</ul></div>
-  </div>{% endfor %}
-</div></section>
-
-<section class="band sand" id="tarifs"><div class="in">
-  <span class="eyebrow">{{ _("Payez comme vous voulez") }}</span>
-  <h2 style="font-size:clamp(30px,4vw,46px);margin-top:12px;max-width:18em">{{ _("Abonnez-vous avec votre Mobile Money.") }}</h2>
-  <p class="lead" style="margin-top:14px">{{ _("Pas besoin de carte bancaire. Payez chaque mois depuis votre téléphone, dans votre monnaie. La carte reste possible.") }}</p>
-  <div class="mm"><span class="mm-main">Orange Money</span><span class="mm-main">MTN MoMo</span><span class="mm-main">Moov Money</span><span class="mm-main">Wave</span><span class="mm-main">M-Pesa</span><span class="mm-main">Airtel Money</span><span class="mm-card">Visa {{ _("et") }} Mastercard</span></div>
-  <div class="prices">
-    {% for key in ("free", "pro", "team") %}{% set p = plans[key] %}
-    <div class="price {{ 'pop' if p.popular }}"><h3>{{ _(p.name) }}</h3><div class="amt">{{ "{:,.0f}".format(prices[key]).replace(",", " ") }} FCFA</div>
-      <div class="per">{{ _("pour découvrir") if key == "free" else (_("par mois") if key == "pro" else _("par personne et par mois")) }}</div>
-      <ul>{% for f in p.features[:4] %}<li>{{ _(f, m=settings.free_meetings, c=settings.free_ai_credits) if '{m}' in f or '{c}' in f else _(f) }}</li>{% endfor %}</ul></div>
-    {% endfor %}
-  </div>
-  <p style="margin-top:22px"><a class="btn" href="/tarifs">{{ _("Voir tous les forfaits et les prix de votre pays") }}</a></p>
-</div></section>
-
-<section class="band"><div class="in">
-  <h2 style="font-size:clamp(28px,3.5vw,40px)">{{ _("Questions fréquentes") }}</h2>
-  <div class="faq">
-    <details><summary>{{ _("Palabre reconnaît-il qui parle ?") }}</summary><p>{{ _("Oui. Chaque phrase est attribuée à un intervenant. Avec le robot de visio, les noms viennent directement de la réunion. En salle, vous renommez les voix une seule fois.") }}</p></details>
-    <details><summary>{{ _("Quelles plateformes de réunion sont compatibles ?") }}</summary><p>{{ _("Google Meet, Zoom, Microsoft Teams et Webex en direct, et tous les autres outils par l'import d'un fichier audio ou vidéo.") }}</p></details>
-    <details><summary>{{ _("Puis-je télécharger le rapport ?") }}</summary><p>{{ _("Oui, en Word et en PDF. Il vous est aussi envoyé par e-mail après chaque réunion, si vous le souhaitez.") }}</p></details>
-    <details><summary>{{ _("Comment payer sans carte bancaire ?") }}</summary><p>{{ _("Par Orange Money, MTN MoMo, Moov Money, Wave, M-Pesa ou Airtel Money, dans la monnaie de votre pays. Sans engagement.") }}</p></details>
-    <details><summary>{{ _("Combien de comptes gratuits puis-je créer ?") }}</summary><p>{{ _("Un seul par personne et par appareil. Le compte gratuit est activé avec un code reçu sur WhatsApp ou par e-mail. Les forfaits payants restent ouverts à tous.") }}</p></details>
-    <details><summary>{{ _("Mes réunions restent-elles confidentielles ?") }}</summary><p>{{ _("Oui. Vos enregistrements ne sont visibles que par vous et les personnes avec qui vous les partagez. L'audio d'origine est supprimé après la transcription.") }}</p></details>
-  </div>
-</div></section>
-
-<section class="band deep final"><div class="in">
-  <h2>{{ _("Votre prochaine réunion mérite un vrai compte rendu.") }}</h2>
-  <div class="cta"><a class="btn light" href="/inscription">{{ _("Essayer gratuitement") }}</a><a class="btn ghost-light" href="/aide">{{ _("Demander une démonstration") }}</a></div>
-</div></section>
-<footer class="site"><div class="in cols">
-  <div><a class="logo" href="/" style="margin-bottom:10px"><img src="/static/logo.svg" alt="">{{ settings.brand_name }}</a><p>{{ _("Transcription et comptes rendus de réunion pour les entreprises africaines.") }}</p></div>
-  <div><b>{{ _("Produit") }}</b><a href="#comment">{{ _("Comment ça marche") }}</a><a href="#rapport">{{ _("Rapports") }}</a><a href="/tarifs">{{ _("Tarifs") }}</a></div>
-  <div><b>{{ _("Pour qui") }}</b><a href="#equipes">{{ _("Direction") }}</a><a href="#equipes">{{ _("Commercial") }}</a><a href="#equipes">{{ _("Ressources humaines") }}</a><a href="#equipes">{{ _("ONG et institutions") }}</a></div>
-  <div><b>{{ _("Aide") }}</b><a href="/aide">{{ _("Centre d'aide") }}</a><a href="/aide#confidentialite">{{ _("Confidentialité") }}</a></div>
-</div></footer>
-</div>
+<section class="section alt" id="fonctions"><h2 style="text-align:center">{{ _("Tout ce qu'il faut pour transformer les réunions en actions") }}</h2>
+  <div class="features" style="margin-top:18px">
+  {% for ic, t, d in [
+    ("🎙️", "Transcription en direct", "Extension pour Meet, Zoom et Teams, robot qui rejoint la visio, ou enregistrement au téléphone pour les réunions sur place."),
+    ("💬", "WhatsApp intégré", "Transférez une note vocale ou un audio : le rapport et sa version audio arrivent sur WhatsApp et dans votre espace."),
+    ("🔊", "Rapport lu à voix haute", "Une voix d'homme ou de femme naturelle lit l'essentiel en une minute et demie. Idéal sur la route."),
+    ("✦", "Résumés et chat IA", "Résumé express ou détaillé, décisions, tâches, courriel de suivi, diapositives, questions sur une ou plusieurs réunions."),
+    ("☑", "Actions à suivre", "Qui fait quoi, pour quand, sur toutes vos réunions, à cocher au fil de l'eau."),
+    ("#", "Espaces d'équipe", "Rangez automatiquement par client, projet ou chantier, et partagez avec les bonnes personnes."),
+    ("⇢", "Flux de travail", "Après chaque réunion : courriel aux participants, Slack, WhatsApp, Notion, Google Drive, CRM…"),
+    ("▥", "Rapports", "Temps passé en réunion, participants, plateformes, export CSV pour vos tableaux de bord."),
+    ("📱", "Fait pour le mobile", "Pages légères, reprise après coupure réseau, paiement Mobile Money.")] %}
+    <div class="feature"><div class="ic">{{ ic }}</div><h3>{{ _(t) }}</h3><p class="muted">{{ _(d) }}</p></div>{% endfor %}</div></section>
+<section class="section" id="whatsapp"><div class="hero" style="padding:0">
+  <div><h2>💬 {{ _("Une note vocale WhatsApp devient un compte rendu") }}</h2><p class="lead">{{ _("Pas d'application à installer pour vos équipes de terrain : elles transfèrent l'audio au numéro du service et reçoivent le rapport écrit et lu, en quelques minutes.") }}</p></div>
+  <div class="mock-screen" style="background:#E7DDCD"><div class="bubble user" style="margin-left:auto;width:fit-content">🎤 ▶︎ ━━━━━━ 12:30</div>
+    <div class="bubble assistant" style="margin-top:8px">📝 <b>{{ _("Réunion de chantier") }}</b><br>• {{ _("Le ciment arrive jeudi.") }}<br>✅ {{ _("Coulage de la dalle vendredi.") }}<br>📌 <b>Koffi</b> : {{ _("préparer l'équipe") }}</div>
+    <div class="bubble assistant" style="margin-top:8px;width:fit-content">🔊 ▶︎ ━━━━━━ 1:24</div></div></div></section>
+<section class="section alt" id="equipes"><h2 style="text-align:center">{{ _("Pour qui ?") }}</h2><div class="features" style="margin-top:14px">
+  {% for t, d in [("Équipes commerciales", "Notes d'appel pour le CRM, objections, prochaines étapes."), ("BTP, mines, terrain", "Réunions de chantier sans ordinateur, depuis WhatsApp."), ("ONG et institutions", "Comptes rendus d'ateliers, décisions et responsables."), ("Ressources humaines", "Synthèses d'entretiens, réunions individuelles.")] %}
+  <div class="feature"><h3>{{ _(t) }}</h3><p class="muted">{{ _(d) }}</p></div>{% endfor %}</div></section>
+<section class="section" style="text-align:center"><h2>{{ _("Commencez avec 10 réunions gratuites par mois") }}</h2><a class="btn primary" href="/inscription">{{ _("Créer mon compte") }}</a></section>
+{% include "_foot.html" %}
 {% endblock %}
-{% block scripts %}<script>
-(function () {
-  var tabs = document.querySelectorAll("[data-who]");
-  tabs.forEach(function (b) {
-    b.addEventListener("click", function () {
-      tabs.forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
-      document.querySelectorAll("[data-who-panel]").forEach(function (p) { p.hidden = p.dataset.whoPanel !== b.dataset.who; });
-    });
-  });
-})();
-</script>{% endblock %}

@@ -40,9 +40,6 @@ QUICK_PROMPTS = [
      "Rédige une note commerciale pour un CRM : client, besoins exprimés, objections, budget, prochaines étapes."),
 ]
 QUICK = {k: (label, prompt) for k, label, prompt in QUICK_PROMPTS}
-# Invites rapides montrées dans la page d'une réunion (les autres restent dans « Exemples » de l'Assistant IA).
-SHOWN_QUICK = ("express", "detaille", "decisions", "taches", "courriel")
-QUICK_SHOWN = [q for q in QUICK_PROMPTS if q[0] in SHOWN_QUICK]
 
 SYSTEM = """Tu es l'assistant de {brand}, une plateforme de transcription de réunions pour les entreprises africaines.
 Tu réponds à partir des transcriptions fournies, et seulement d'elles. N'invente ni nom, ni chiffre, ni date, ni décision :

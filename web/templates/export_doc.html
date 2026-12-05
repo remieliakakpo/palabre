@@ -1,6 +1,5 @@
 <h1>{{ m.title }}</h1><p>{{ m.started_at|date }} · {{ m.duration_s|minutes }} · {{ m.speakers|join(', ') }}</p>
 {% set rep = m.report %}{% if rep %}<h2>À retenir</h2><ul>{% for p in rep.key_points %}<li>{{ p }}</li>{% endfor %}</ul>
-{% if rep.topics %}<h2>Sujets abordés</h2>{% for t in rep.topics %}<h3>{{ loop.index }}. {{ t.title }}{% if t.speakers %} ({{ t.speakers|join(', ') }}){% endif %}</h3><p>{{ t.summary }}</p>{% endfor %}{% endif %}
 <h2>Décisions</h2><ul>{% for d in rep.decisions %}<li>{{ d }}</li>{% endfor %}</ul>
 <h2>Actions</h2><table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>Qui</th><th>Quoi</th><th>Pour quand</th></tr>{% for a in rep.actions %}<tr><td>{{ a.owner }}</td><td>{{ a.task }}</td><td>{{ a.due }}</td></tr>{% endfor %}</table>
 {% if rep.open_questions %}<h2>Points en suspens</h2><ul>{% for q in rep.open_questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}{% endif %}

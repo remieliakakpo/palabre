@@ -1,0 +1,9 @@
+<dialog id="dlg-nps" class="nps-pop">
+  <div class="dh"><h2>{{ _("Recommanderiez-vous {b} à un collègue ?", b=settings.brand_name) }}</h2><button class="icon-btn" data-close data-nps-skip>✕</button></div>
+  <div class="db">
+    <div class="row" style="gap:4px">{% for i in range(11) %}<button class="btn sm" data-nps="{{ i }}">{{ i }}</button>{% endfor %}</div>
+    <div class="row muted" style="justify-content:space-between;font-size:.8rem;margin-top:6px"><span>{{ _("Pas du tout") }}</span><span>{{ _("Certainement") }}</span></div>
+    <label>{{ _("Un mot pour nous aider à progresser (facultatif)") }}</label><textarea data-nps-comment></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn primary" data-nps-send disabled>OK</button></div>
+  </div>
+</dialog>

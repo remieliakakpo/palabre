@@ -20,8 +20,7 @@ class Settings(BotSettings):
         "BRAND_TAGLINE", "Vos réunions, transcrites, résumées et lues à voix haute."))
     base_url: str = field(default_factory=lambda: _env("BASE_URL", "http://localhost:8000").rstrip("/"))
     secret_key: str = field(default_factory=lambda: _env("SECRET_KEY", "dev-secret-a-changer"))
-    database_path: Path = field(default_factory=lambda: Path(
-        _env("DATABASE_PATH") or str(Path(_env("DATA_DIR", "./data")) / "plateforme.sqlite3")))
+    database_path: Path = field(default_factory=lambda: Path(_env("DATABASE_PATH", "./data/plateforme.sqlite3")))
     workers: int = field(default_factory=lambda: int(_env("WORKERS", "3")))
 
     # Transcription avec qui-parle-quand (diarisation)
@@ -50,11 +49,6 @@ class Settings(BotSettings):
     # Quotas du forfait gratuit (par mois)
     free_meetings: int = field(default_factory=lambda: int(_env("FREE_MEETINGS_PER_MONTH", "10")))
     free_ai_credits: int = field(default_factory=lambda: int(_env("FREE_AI_CREDITS_PER_MONTH", "5")))
-    # Code d'activation du forfait gratuit par WhatsApp : modèle de message « authentification » validé par Meta
-    # (nom du modèle, langue). Sans modèle, le code part en message simple (ne marche que si la personne a
-    # écrit au numéro dans les dernières 24 h).
-    whatsapp_otp_template: str = field(default_factory=lambda: _env("WHATSAPP_OTP_TEMPLATE"))
-    whatsapp_otp_lang: str = field(default_factory=lambda: _env("WHATSAPP_OTP_LANG", "fr"))
 
     @property
     def mock_payments(self) -> bool:

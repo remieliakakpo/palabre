@@ -38,19 +38,19 @@
    ("Espaces d'équipe", [0,0,1,1]), ("Invites IA partagées", [0,0,1,1]), ("Flux de travail et automatisations", [0,1,1,1]),
    ("Gestion d'équipe centralisée", [0,0,1,1]), ("Rapports d'utilisation", [1,1,1,1]), ("Authentification unique (SSO)", [0,0,0,1]),
    ("Conservation des données sur mesure", [0,0,0,1]), ("Assistance prioritaire", [0,0,1,1]), ("Responsable de compte dédié", [0,0,0,1])] %}
-  {% for label, vals in rows %}<tr><td>{{ _(label) }}</td>{% for v in vals %}<td>{% if v is string %}{{ _(v) }}{% elif v %}{{ icon("check") }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  {% for label, vals in rows %}<tr><td>{{ _(label) }}</td>{% for v in vals %}<td>{% if v is string %}{{ _(v) }}{% elif v %}✓{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
   </tbody></table></div></section>
 <section class="section"><h2>{{ _("Questions fréquentes") }}</h2>{% import "_faq.html" as faqmod %}<div class="faq" style="max-width:820px">
   {% for q, a in faqmod.faq %}<details><summary>{{ _(q) }}</summary><p>{{ _(a) }}</p></details>{% endfor %}</div></section>
 {% include "_foot.html" %}
 
-<dialog id="dlg-buy"><form method="post" action="/paiement"><div class="dh"><h2>{{ _("Paiement") }}</h2><button type="button" class="icon-btn" data-close aria-label="{{ _('Fermer') }}">{{ icon("x") }}</button></div>
+<dialog id="dlg-buy"><form method="post" action="/paiement"><div class="dh"><h2>{{ _("Paiement") }}</h2><button type="button" class="icon-btn" data-close>✕</button></div>
   <div class="db">{% if not user %}<p>{{ _("Créez d'abord votre compte gratuit, puis choisissez votre forfait.") }}</p><a class="btn primary" href="/inscription">{{ _("Créer mon compte") }}</a>
   {% else %}<input type="hidden" name="plan"><input type="hidden" name="period" value="year"><input type="hidden" name="country" value="{{ country }}">
     <p><b data-buy-label></b></p>
     <div data-seats><label>{{ _("Nombre d'utilisateurs") }}</label><input type="number" name="seats" value="2" min="1" max="500"></div>
     <label>{{ _("Moyen de paiement") }}</label>
-    {% for k, pv in providers.items() %}<label class="check" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0"><input type="radio" name="provider" value="{{ k }}" {{ 'checked' if loop.first }}> {{ '' if pv.kind == 'mobile_money' else '' }} {{ _(pv.label) }}</label>{% endfor %}
+    {% for k, pv in providers.items() %}<label class="check" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0"><input type="radio" name="provider" value="{{ k }}" {{ 'checked' if loop.first }}> {{ '📱' if pv.kind == 'mobile_money' else '💳' }} {{ _(pv.label) }}</label>{% endfor %}
     <label>{{ _("Numéro Mobile Money (facultatif)") }}</label><input type="tel" name="phone" placeholder="225 07 00 00 00 00">
     <p class="muted" style="font-size:.85rem">{{ _("Vous serez redirigé vers la page sécurisée de l'opérateur. Le forfait s'active dès la confirmation du paiement.") }}</p>
     <div class="row" style="justify-content:flex-end"><button class="btn primary">{{ _("Payer") }}</button></div>{% endif %}</div></form></dialog>
